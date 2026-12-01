@@ -628,6 +628,9 @@ table.cmv select.cmv-cat{max-width:200px;font-size:12px}
 .des-tab td,.des-tab th{white-space:nowrap}.des-pos{display:inline-block;min-width:28px;text-align:center;font-size:11px;font-weight:700;border-radius:999px;padding:2px 6px;background:var(--surface-2);color:var(--muted)}.des-pos.top{background:#E3F8EC;color:#0B5A33}.des-neg td{background:#FFF6F5}
 .vend-sc{margin-top:10px;font-size:12.5px}.vend-sc summary{cursor:pointer;color:#8A5A00;font-weight:600}.vend-sc div{margin-top:6px;padding:8px 10px;background:#FFF8E6;border-radius:8px;line-height:1.7}.vend-map{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:6px;min-width:220px}
 .ass-atraso{background:#FFF1F0!important;border-color:#F3B4AE!important;color:#8A1F17!important}
+.au-aviso{margin:8px 0 4px;padding:10px 12px;border-radius:10px;background:#FFF8E6;border:1px solid #F1D48A;color:#6B4A00;font-size:13px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.auto-fut{margin:0 0 14px;padding:12px 14px;border-radius:12px;background:#F2F6FF;border:1px solid #C9D8F5;color:#1D3557;font-size:13px;display:flex;flex-direction:column;gap:8px}
+.auto-fut-l{display:flex;flex-wrap:wrap;gap:6px 18px}.auto-fut-p{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .sec-lbl{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:0 0 8px}
 .biz{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:16px;margin-bottom:20px}
 .kpi.fat{gap:10px}.fat-top{display:flex;justify-content:space-between;gap:12px}.fat-top>div{display:flex;flex-direction:column;gap:6px}
@@ -1323,6 +1326,7 @@ function vContas(tipo){
         <div><small>Vencido</small><b class="${totVenc?"neg":""}">${fmt(totVenc)}</b></div>
       </div>
       ${mesStrip(f.mes)}
+      ${!rec?cardAutoFuturos(f.mes):""}
       <div class="toolbar">
         <div class="seg">${seg("status","todos","Todos")}${seg("status","abertos","Em aberto")}${seg("status","vencidos","Vencidos")}${seg("status","pagos",rec?"Recebidos":"Pagos")}</div>
         <input type="search" id="fcQ" placeholder="Buscar assunto, fornecedor, código, nº" value="${esc(f.q)}" style="min-width:240px">
@@ -1462,7 +1466,10 @@ const chNaoLido = c => { const me=S.me&&S.me.id; if(!c||!c.ultima||c.ultimaTipo!
   if(c.ultimaUid) return c.ultimaUid!==me && c.ultima>lidoPor(c,me);
   const lado=plat()?"rede":"franq"; return !!c.ultimaDe&&c.ultimaDe!==lado&&c.ultima>(lado==="rede"?(c.lidoRede||""):(c.lidoFranq||"")); };
 const estrelas = n => n?`<span class="stars" title="${n} de 5">${"★".repeat(n)}<span class="off">${"★".repeat(5-n)}</span></span>`:"";
-function abrirAba(tid,leitura){ window.open(`${location.origin}${location.pathname}?t=${encodeURIComponent(tid)}${leitura?"&leitura=1":""}`,"_blank","noopener"); }
+const acessoLiberado = t => !!(t&&t.acessoMaster&&t.acessoMaster.ate&&Date.parse(t.acessoMaster.ate)>Date.now());
+function abrirAba(tid,leitura){ const t=(S.tenants||[]).find(x=>x.id===tid);
+  if(S.claims&&["master_rede","observador"].includes(S.claims.papel)&&!acessoLiberado(t)){ toast("O sistema do cliente só pode ser aberto com autorização dele. Peça acesso pelo chamado."); return; }
+  window.open(`${location.origin}${location.pathname}?t=${encodeURIComponent(tid)}${leitura?"&leitura=1":""}`,"_blank","noopener"); }
 const chamadoPor = id => S.cham.concat(S.chamRede||[]).find(c=>c.id===id);
 let lidoT={};
 function marcarLidoCh(c){ if(!c||!chNaoLido(c)) return; clearTimeout(lidoT[c.id]); lidoT[c.id]=setTimeout(()=>FB.sb.rpc("ch_lido",{p_id:c.id}).then(()=>atualizarTabelas("chamados")),500); }
@@ -2748,19 +2755,19 @@ function extLancarModal(m){
 /* ---------- Assinaturas (mensalidade dos clientes) ---------- */
 function assLinha(t){ const P=planoCliente(+t.nLojasAtivas||0,t); const cobs=(S.assRede||[]).filter(c=>c.tid===t.id&&c.status!=="cancelada");
   const ab=cobs.filter(c=>c.status==="emitida"); const venc=ab.map(c=>c.venc).sort()[0]; const atraso=venc&&venc<HOJE?Math.round((Date.parse(HOJE)-Date.parse(venc))/864e5):0;
-  const bloq=t.ativo===false&&t.bloqueioMotivo==="inadimplencia";
-  return {t,P,cobs,ab,aberto:ab.reduce((a,c)=>a+(+c.valor||0),0),atraso,bloq,situ:bloq?"bloq":atraso?"atraso":"emdia",venc}; }
+  const bloq=t.ativo===false&&t.bloqueioMotivo==="inadimplencia"; const trial=(t.assinatura&&t.assinatura.trialAte)||""; const emTeste=trial>=HOJE;
+  return {t,P,cobs,ab,aberto:ab.reduce((a,c)=>a+(+c.valor||0),0),atraso,bloq,trial,emTeste,situ:bloq?"bloq":atraso?"atraso":emTeste?"teste":"emdia",venc}; }
 function vAssinaturas(){
   if(!S._assVer){ S._assVer=true; FB.sb.rpc("ass_verificar").then(({data,error})=>{ if(!error&&data>0) toast(`${data} cliente(s) bloqueado(s) por inadimplência`); atualizarTabelas("tenants"); }); }
   const mes=ui.assMes||mkey(HOJE); const L=(S.tenants||[]).map(assLinha); const f=ui.assF||"todos";
   const vis=L.filter(x=>f==="todos"||x.situ===f).sort((a,b)=>b.atraso-a.atraso||String(tNome(a.t)).localeCompare(tNome(b.t)));
   const mrr=L.filter(x=>!x.bloq).reduce((a,x)=>a+x.P.mensal,0), aberto=L.reduce((a,x)=>a+x.aberto,0);
-  const semMes=L.filter(x=>!x.bloq&&x.t.ativo!==false&&!x.cobs.some(c=>c.competencia===mes));
-  const SIT={emdia:["Em dia","st-pago"],atraso:["Em atraso","st-vence"],bloq:["Bloqueado","st-vencido"]};
+  const semMes=L.filter(x=>!x.bloq&&x.t.ativo!==false&&!x.cobs.some(c=>c.competencia===mes)&&!(x.trial&&mes<x.trial.slice(0,7)));
+  const SIT={emdia:["Em dia","st-pago"],teste:["Em teste","st-aberto"],atraso:["Em atraso","st-vence"],bloq:["Bloqueado","st-vencido"]};
   return header("Assinaturas","Mensalidade de cada cliente: R$ por unidade ativa. Ativou unidade, a próxima cobrança já sai reajustada. Com 60 dias de atraso o acesso é bloqueado; pagou, libera.","")
    + `<div class="stats-row" style="margin-bottom:14px"><div><small>Receita mensal (clientes ativos)</small><b class="tipo-r">${fmt(mrr)}</b></div><div><small>Em aberto</small><b>${fmt(aberto)}</b></div>
-      <div><small>Em dia</small><b class="pos">${L.filter(x=>x.situ==="emdia").length}</b></div><div><small>Em atraso</small><b>${L.filter(x=>x.situ==="atraso").length}</b></div><div><small>Bloqueados</small><b class="${L.some(x=>x.bloq)?"neg":""}">${L.filter(x=>x.bloq).length}</b></div></div>`
-   + `<div class="toolbar"><div class="seg">${[["todos","Todos"],["emdia","Em dia"],["atraso","Em atraso"],["bloq","Bloqueados"]].map(([k,t])=>`<button data-act="ass-f" data-v="${k}" aria-pressed="${f===k}">${t}</button>`).join("")}</div>
+      <div><small>Em dia</small><b class="pos">${L.filter(x=>x.situ==="emdia").length}</b></div><div><small>Em teste grátis</small><b>${L.filter(x=>x.situ==="teste").length}</b></div><div><small>Em atraso</small><b>${L.filter(x=>x.situ==="atraso").length}</b></div><div><small>Bloqueados</small><b class="${L.some(x=>x.bloq)?"neg":""}">${L.filter(x=>x.bloq).length}</b></div></div>`
+   + `<div class="toolbar"><div class="seg">${[["todos","Todos"],["emdia","Em dia"],["teste","Em teste"],["atraso","Em atraso"],["bloq","Bloqueados"]].map(([k,t])=>`<button data-act="ass-f" data-v="${k}" aria-pressed="${f===k}">${t}</button>`).join("")}</div>
       <label class="note" style="display:flex;gap:8px;align-items:center">Mês <input type="month" id="assMes" value="${mes}" style="font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:6px"></label>
       ${semMes.length?`<button class="btn pri" data-act="ass-lote">Emitir mensalidades de ${mlabel(mes)} (${semMes.length})</button>`:`<span class="note">Todas as mensalidades de ${mlabel(mes)} já foram emitidas.</span>`}</div>`
    + `<div class="panel"><div class="tbl-wrap"><table><thead><tr><th>Cliente</th><th>Plano</th><th class="r">Unidades ativas</th><th class="r">Valor</th><th>Vence</th><th>${esc(mlabel(mes))}</th><th class="r">Em aberto</th><th>Situação</th><th></th></tr></thead><tbody>
@@ -2770,8 +2777,8 @@ function vAssinaturas(){
        <td class="r num"><b>${fmt(P.plano==="anual"?P.valor:P.mensal)}</b><div class="meta">${P.plano==="anual"?"por ano":"por mês"}</div></td><td>dia ${P.dia}</td>
        <td>${cm?(cm.status==="paga"?`<span class="pill st-pago">Paga ${dBR(cm.pagaEm)}</span>`:`<span class="pill st-vence">Emitida · vence ${dBR(cm.venc)}</span>`):'<span class="note">—</span>'}</td>
        <td class="r num">${x.aberto?fmt(x.aberto):"—"}${x.atraso?`<div class="meta neg">${x.atraso} dia(s) de atraso${x.bloq?"":` · bloqueia em ${dBR(addDays(x.venc,60))}`}</div>`:""}</td>
-       <td><span class="pill ${cl}">${st}</span></td>
-       <td class="r" style="white-space:nowrap">${!cm&&t.ativo!==false?`<button class="btn sm pri" data-act="ass-emitir" data-id="${t.id}">Emitir</button>`:""}${x.ab.map(c=>`<button class="btn sm" data-act="ass-pagar" data-id="${c.id}" title="${esc(c.competencia)}">Paga ${c.competencia.slice(5)}/${c.competencia.slice(2,4)}</button>`).join("")}
+       <td><span class="pill ${cl}">${st}</span>${x.trial?`<div class="meta">${x.emTeste?"teste até":"teste terminou em"} ${dBR(x.trial)}</div>`:""}${t.origem==="site"?'<div class="meta">cadastro pelo site</div>':""}</td>
+       <td class="r" style="white-space:nowrap">${!cm&&t.ativo!==false&&!(x.trial&&mes<x.trial.slice(0,7))?`<button class="btn sm pri" data-act="ass-emitir" data-id="${t.id}">Emitir</button>`:""}${x.ab.map(c=>`<button class="btn sm" data-act="ass-pagar" data-id="${c.id}" title="${esc(c.competencia)}">Paga ${c.competencia.slice(5)}/${c.competencia.slice(2,4)}</button>`).join("")}
          ${cm?`<button class="icon-btn" data-act="ass-pdf" data-id="${cm.id}" data-v="${cm.status==="paga"?"recibo":"cobranca"}">${cm.status==="paga"?"Recibo":"Cobrança"}</button>`:""}${cm&&cm.status==="emitida"?`<button class="icon-btn" data-act="ass-cancelar" data-id="${cm.id}">Cancelar</button>`:""}<button class="icon-btn" data-act="ass-config" data-id="${t.id}">Plano</button></td></tr>`; }).join("")||'<tr><td colspan="9" class="empty">Nenhum cliente.</td></tr>'}
      </tbody></table></div></div>`;
 }
@@ -2794,6 +2801,18 @@ function assPagarModal(c){
     $("#apOk").addEventListener("click",async e=>{ e.currentTarget.disabled=true; const dt=$("#apD").value||HOJE; const {error}=await FB.sb.rpc("ass_pagar",{p_id:c.id,p_data:dt});
       if(error){ $("#apErr").textContent=msgErro(error); e.currentTarget.disabled=false; return; } closeModal(); atualizarTabelas("assinatura_cob"); atualizarTabelas("tenants"); toast("Pagamento registrado — a conta foi baixada no sistema do cliente");
       docCobranca({...c,status:"paga",pagaEm:dt,assin:true},"recibo"); }); },"all");
+}
+/* ---------- Contas a pagar: gerados no mês, com vencimento depois ---------- */
+function cardAutoFuturos(mes){
+  if(!mes) return "";
+  const ls=S.lanc.filter(l=>l.tipo==="despesa"&&l.auto&&compOf(l)===mes&&l.venc&&l.venc.slice(0,7)>mes&&inCC(l,ui.cc));
+  if(!ls.length) return "";
+  const g={}; ls.forEach(l=>{ const k=l.auto; g[k]=g[k]||{v:0,n:0,venc:[],pagos:0}; g[k].v+=l.valor; g[k].n++; g[k].venc.push(l.venc); if(l.pago) g[k].pagos++; });
+  const meses=[...new Set(ls.map(l=>l.venc.slice(0,7)))].sort(); const tot=ls.reduce((a,l)=>a+l.valor,0);
+  const NOME={royalty:"Royalties",cashback:voc().repasse,imposto:"Imposto sobre vendas",mensalidade:"Mensalidade de sistema",energia:"Energia",aluguel:"Aluguel do ponto"};
+  return `<div class="auto-fut"><div><b>Gerados sobre o faturamento de ${mlabel(mes)}</b> · vencem em ${meses.map(mlabel).join(", ")}</div>
+    <div class="auto-fut-l">${Object.entries(g).map(([k,x])=>`<span>${esc(NOME[k]||k)} <b>${fmt(x.v)}</b>${x.n>1?` <span class="note">(${x.n} ${voc().uns.toLowerCase()})</span>`:""} <span class="note">· vence ${dBR(x.venc.sort()[0])}${x.pagos?` · ${x.pagos} pago(s)`:""}</span></span>`).join("")}</div>
+    <div class="auto-fut-p"><span>Total <b>${fmt(tot)}</b></span>${meses.map(m=>`<button class="btn sm" data-act="c-ir-mes" data-v="${m}">Ver em ${mlabel(m)} →</button>`).join("")}</div></div>`;
 }
 /* ---------- DRE: lançamentos de cada linha ---------- */
 function dreDetalhe(id,c){
@@ -3764,7 +3783,7 @@ function lojaForm(x,statusPreset){
       ${(x.cashPrev||x.energiaPrev||x.unidades)?`<div class="banner lib-banner" style="margin:4px 0 8px"><span>Previsto na oportunidade: ${x.unidades?esc(x.unidades)+" unidades · ":""}${x.cashPrev?"cashback "+pctTxt(x.cashPrev)+"% · ":""}${x.energiaPrev?"energia "+fmt(x.energiaPrev)+"/mês":""}. Use como referência nas regras abaixo.</span></div>`:""}
       <p class="note" style="margin:-4px 0 0">O aniversário da loja aparece todo ano na agenda, na data de inauguração.</p>
       ${taxasLojaHTML(isNew?null:x)}
-      ${autoLojaHTML(x.auto)}
+      ${autoLojaHTML(x.auto,x.id)}
       </div>
       ${usos?`<p class="note" style="margin:0">Usada em ${usos} lançamento(s)/compromisso(s) — por isso não pode ser excluída.</p>`:""}
       <div class="err" id="ljErr" role="alert"></div>
@@ -3905,16 +3924,21 @@ const pctNum = v => { const n=Number(String(v??"").trim().replace(/\s|%/g,"").re
 const reaisCent = v => { if(v==null||String(v).trim()==="") return null; let t=String(v).trim().replace(/[R$\s]/g,"");
   if(!t.includes(",")&&/^\d{1,3}(\.\d{3})+$/.test(t)) t=t.replace(/\./g,"");   // "10.000" = dez mil
   const c=parseMoney(t); return isFinite(c)?c:NaN; };
-function autoLojaHTML(a){
+function autoLojaHTML(a,ljId){
   a=a||{}; const roy=a.roy||{on:voc().royOn,pct:5}; const cb=a.cb||{tipo:"nao"}; const fx=(cb.faixas&&cb.faixas.length)?cb.faixas:[{de:0,ate:1000000,pct:3},{de:1000001,ate:2000000,pct:5}];
   const linha=(f,i)=>`<div class="fx-row" data-i="${i}"><span class="note">de R$</span><input class="fx-de" inputmode="decimal" value="${f.de==null?"":esc(fmtIn(f.de))}" aria-label="Faturamento de"><span class="note">até R$</span><input class="fx-ate" inputmode="decimal" value="${f.ate==null?"":esc(fmtIn(f.ate))}" placeholder="acima" aria-label="Faturamento até"><input class="fx-pct" inputmode="decimal" value="${esc(pctTxt(f.pct))}" aria-label="Percentual"><span>%</span><button type="button" class="icon-btn fx-del" aria-label="Remover faixa">✕</button></div>`;
   const cur=mkey(HOJE); const mens0=a.mens||{on:false,valor:null,dia:7}, ener0=a.ener||{tipo:"nao",valor:null,dia:15};
   const mens={...mens0,...histEm(mens0,cur)}, ener={...ener0,...histEm(ener0,cur)};
   const alug0=a.alug||{on:false,valor:null,dia:10}; const alug={...alug0,...histEm(alug0,cur)};
+  const imp=a.imp||{on:false,pct:6,dia:20};
+  const mesesVenda=ljId?S.lanc.filter(l=>!l.auto&&l.tipo==="receita"&&l.centro===ljId&&ehFaturamento(l)).map(compOf).filter(Boolean).sort():[];
+  const primVenda=mesesVenda[0]||null, desdeAtual=a.desde||cur;
   return `<div class="sect">Lançamentos automáticos da ${voc().un.toLowerCase()}</div>
     <div class="auto-box" id="autoLoja">
       <label class="chkline" style="padding-top:0"><input type="checkbox" id="au_roy" ${roy.on===false?"":"checked"}> Calcular <b>royalties</b> sobre o faturamento da ${voc().un.toLowerCase()}</label>
       <div class="tx-pct" style="margin:-2px 0 6px 26px"><input id="au_roy_pct" inputmode="decimal" value="${esc(pctTxt(roy.pct??5))}" aria-label="Percentual de royalties"><span>% do faturamento</span></div>
+      <label class="chkline"><input type="checkbox" id="au_imp" ${imp.on?"checked":""}> Calcular <b>imposto sobre vendas</b> (ex.: Simples Nacional) sobre o faturamento bruto</label>
+      <div class="tx-pct" id="au_imp_box" style="margin:-2px 0 6px 26px;flex-wrap:wrap;gap:6px" ${imp.on?"":"hidden"}><input id="au_imp_pct" inputmode="decimal" value="${esc(pctTxt(imp.pct??6))}" aria-label="Percentual do imposto"><span>% · vence dia</span><input id="au_imp_dia" type="number" min="1" max="28" value="${esc(imp.dia||20)}" style="width:64px" aria-label="Dia de vencimento do imposto"><span>do mês seguinte</span></div>
       <div class="flabel" style="margin-top:6px">${voc().repasse} — % das vendas</div>
       <div class="seg" id="au_cb_seg" style="align-self:flex-start">${[["nao","Não calcular"],["fixo","Fixo"],["faixas","Variável por faixa"]].map(([v,t])=>`<button type="button" data-cb="${v}" aria-pressed="${(cb.tipo||"nao")===v}">${t}</button>`).join("")}</div>
       <input type="hidden" id="au_cb" value="${esc(cb.tipo||"nao")}">
@@ -3925,6 +3949,7 @@ function autoLojaHTML(a){
         <p class="note" style="margin:6px 0 0">O faturamento total do mês cai em uma faixa, e a % dela vale sobre o faturamento inteiro. Deixe "até" em branco na última faixa para "acima de".</p></div>
       <div class="row" style="margin-top:10px"><div class="field"><label for="au_dia">Vencimento de royalties e ${tipoNeg()==="mercado"?"cashback":"repasse"} (dia do mês seguinte)</label><input id="au_dia" type="number" min="1" max="28" value="${esc(a.dia||7)}"></div>
         <div class="field"><label for="au_desde">Calcular a partir de</label><input id="au_desde" type="month" value="${esc(a.desde||mkey(HOJE))}"></div></div>
+      ${primVenda&&primVenda<desdeAtual?`<div class="au-aviso">⚠ Há faturamento desde <b>${mlabel(primVenda)}</b>, antes do mês de início dos cálculos. Royalties, ${tipoNeg()==="mercado"?"cashback":"repasse"} e imposto desses meses não são gerados. <button type="button" class="btn sm" data-act="au-desde" data-v="${primVenda}">Calcular desde ${mlabel(primVenda)}</button></div>`:""}
       <div class="flabel" style="margin-top:12px">Mensalidade de sistema</div>
       <label class="chkline" style="padding-top:0"><input type="checkbox" id="au_mens" ${mens.on?"checked":""}> Lançar todo mês (valor fixo)</label>
       <div class="row au-linha" id="au_mens_box" ${mens.on?"":"hidden"}><div class="field"><label for="au_mens_v">Valor mensal (R$)</label><input id="au_mens_v" inputmode="decimal" value="${mens.valor!=null?esc(fmtIn(mens.valor)):""}" placeholder="0,00"></div>
@@ -3946,6 +3971,7 @@ function autoLojaHTML(a){
 function bindAutoLoja(){
   const box=document.getElementById("autoLoja"); if(!box) return;
   const al=$("#au_alug"); if(al) al.addEventListener("change",()=>{ $("#au_alug_box").hidden=!al.checked; });
+  const im=$("#au_imp"); if(im) im.addEventListener("change",()=>{ $("#au_imp_box").hidden=!im.checked; });
   box.querySelectorAll("[data-cb]").forEach(b=>b.addEventListener("click",()=>{ const v=b.dataset.cb; $("#au_cb").value=v; box.querySelectorAll("[data-cb]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.cb===v)); $("#au_cb_fixo").hidden=v!=="fixo"; $("#au_cb_fx").hidden=v!=="faixas"; }));
   $("#au_fx_add").addEventListener("click",()=>{ const rows=[...box.querySelectorAll(".fx-row")]; const ult=rows[rows.length-1]; const deAnt=ult?reaisCent(ult.querySelector(".fx-ate").value):null;
     const d=document.createElement("div"); d.innerHTML=`<div class="fx-row"><span class="note">de R$</span><input class="fx-de" inputmode="decimal" value="${deAnt!=null&&!isNaN(deAnt)?fmtIn(deAnt+1):""}"><span class="note">até R$</span><input class="fx-ate" inputmode="decimal" placeholder="acima"><input class="fx-pct" inputmode="decimal" placeholder="0,00"><span>%</span><button type="button" class="icon-btn fx-del" aria-label="Remover faixa">✕</button></div>`;
@@ -3957,6 +3983,9 @@ function bindAutoLoja(){
 function lerAutoLoja(err){
   const on=$("#au_roy").checked; const rp=pctNum($("#au_roy_pct").value);
   if(on&&(isNaN(rp)||rp<0||rp>100)){ err.textContent="Informe a % de royalties (ex.: 5)."; $("#au_roy_pct").focus(); return null; }
+  const impOn=!!($("#au_imp")&&$("#au_imp").checked), ip=pctNum(($("#au_imp_pct")||{}).value||"");
+  if(impOn&&(isNaN(ip)||ip<=0||ip>100)){ err.textContent="Informe a % do imposto sobre vendas (ex.: 6)."; $("#au_imp_pct").focus(); return null; }
+  const imp={on:impOn,pct:isNaN(ip)?6:ip,dia:Math.min(28,Math.max(1,parseInt(($("#au_imp_dia")||{}).value)||20))};
   const tipo=$("#au_cb").value; const cb={tipo};
   if(tipo==="fixo"){ const v=pctNum($("#au_cb_pct").value); if(isNaN(v)||v<0||v>100||$("#au_cb_pct").value.trim()===""){ err.textContent="Informe a % do cashback fixo."; $("#au_cb_pct").focus(); return null; } cb.pct=v; }
   if(tipo==="faixas"){ const fx=[];
@@ -3979,10 +4008,10 @@ function lerAutoLoja(err){
   const prev=window.__autoPrev||{}; const cur=mkey(HOJE);
   const keep=(novo,old)=>{ if(!old) return novo; const ef=histEm(old,cur); if(novo.valor===ef.valor&&novo.dia===ef.dia) return {...novo,valor:old.valor,dia:old.dia,hist:old.hist||[]}; return {...novo,hist:[]}; };
   const alugV=parseMoney(($("#au_alug_v")||{}).value||""); const alug={on:!!($("#au_alug")&&$("#au_alug").checked&&isFinite(alugV)&&alugV>0),valor:(isFinite(alugV)&&alugV>0)?alugV:null,dia:Math.min(28,Math.max(1,+(($("#au_alug_d")||{}).value)||10))};
-  return {roy:{on,pct:on?rp:(isNaN(rp)?5:rp)},cb,dia,desde,alug:keep(alug,prev.alug),mens:keep(mens,prev.mens),ener:(ener.tipo==="fixa"&&prev.ener&&prev.ener.tipo==="fixa")?keep(ener,prev.ener):ener};
+  return {roy:{on,pct:on?rp:(isNaN(rp)?5:rp)},cb,imp,dia,desde,alug:keep(alug,prev.alug),mens:keep(mens,prev.mens),ener:(ener.tipo==="fixa"&&prev.ener&&prev.ener.tipo==="fixa")?keep(ener,prev.ener):ener};
 }
-const AUTO_TIPOS=["royalty","cashback","mensalidade","energia","aluguel"];
-const AUTO_NOME={aluguel:"aluguel do ponto",royalty:"royalties",cashback:"cashback",mensalidade:"mensalidade de sistema",energia:"energia"};
+const AUTO_TIPOS=["royalty","cashback","mensalidade","energia","aluguel","imposto"];
+const AUTO_NOME={imposto:"imposto sobre vendas",aluguel:"aluguel do ponto",royalty:"royalties",cashback:"cashback",mensalidade:"mensalidade de sistema",energia:"energia"};
 const autoManual = l => !!l && l.autoValor!=null && l.valor!==l.autoValor;
 // valor e dia vigentes num mês (mensalidade / energia fixa), considerando mudanças "deste mês em diante"
 function histEm(item,m){ let r={valor:item&&item.valor,dia:item&&item.dia}; for(const e of [...((item&&item.hist)||[])].sort((a,b)=>a.desde.localeCompare(b.desde))){ if(e.desde<=m) r={valor:e.valor,dia:e.dia}; } return r; }
@@ -4010,6 +4039,7 @@ function pctCashback(cb,base){ if(!cb||cb.tipo==="nao") return 0; if(cb.tipo==="
   const f=(cb.faixas||[]).find(x=>base>=x.de&&(x.ate==null||base<=x.ate)); return f?+f.pct:0; }
 let autoBusy=false, autoT=null;
 function agendarAuto(){ clearTimeout(autoT); autoT=setTimeout(()=>sincAuto(),1200); }
+const ehFaturamento = l => VENDAS_AUTO.includes(l.categoria)||!!modalDe(l.categoria)||((catBy(l.categoria)||{}).grupo==="receita");
 async function sincAuto(){
   if(autoBusy||!S.db||!S.tid||!S.loaded||!S.loaded.lanc) return;
   if(nivel("lanc")<2) return; if(S.claims.papel==="master_rede"&&!S.liberado) return; if(S.claims.papel==="observador") return;
@@ -4018,10 +4048,11 @@ async function sincAuto(){
     const desejo={}; const chave=(t,lj,m)=>`auto_${S.tid}_${t}_${lj}_${m.replace("-","")}`; const cur=mkey(HOJE);
     for(const lj of S.lojas){ const a=lj.auto; if(!a) continue; const desde=a.desde||cur;
       // royalties e cashback: pelas vendas do mês
-      const base={}; S.lanc.forEach(l=>{ if(l.auto||l.tipo!=="receita"||l.centro!==lj.id||!(VENDAS_AUTO.includes(l.categoria)||modalDe(l.categoria))) return; const m=compOf(l); if(m&&m>=desde) base[m]=(base[m]||0)+l.valor; });
+      const base={}; S.lanc.forEach(l=>{ if(l.auto||l.tipo!=="receita"||l.centro!==lj.id||!ehFaturamento(l)) return; const m=compOf(l); if(m&&m>=desde) base[m]=(base[m]||0)+l.valor; });
       for(const [m,b] of Object.entries(base)){ if(!b) continue;
         const venc=proxDiaUtil(`${addMonths(m,1)}-${pad(Math.min(28,a.dia||7))}`);
         if(a.roy&&a.roy.on!==false&&+a.roy.pct>0){ const v=Math.round(b*a.roy.pct/100), pc=+a.roy.pct; if(v>0) desejo[chave("roy",lj.id,m)]={auto:"royalty",lj,m,v,venc,cat:"cop_royalties",forma:"Boleto",desc:`Royalties ${pctTxt(pc)}% — ${mlabel(m)}`,obs:`Calculado automaticamente: ${pctTxt(pc)}% sobre vendas de ${fmt(b)} (${cenNome(lj.id)}, ${mlabel(m)}).`,base:b,pct:pc}; }
+        if(a.imp&&a.imp.on&&+a.imp.pct>0){ const pi=+a.imp.pct, vi=Math.round(b*pi/100); if(vi>0) desejo[chave("imp",lj.id,m)]={auto:"imposto",lj,m,v:vi,venc:proxDiaUtil(`${addMonths(m,1)}-${pad(Math.min(28,a.imp.dia||20))}`),cat:"ded_impostos",forma:"Boleto",desc:`Imposto sobre vendas ${pctTxt(pi)}% — ${mlabel(m)}`,obs:`Calculado automaticamente: ${pctTxt(pi)}% sobre o faturamento bruto de ${fmt(b)} (${cenNome(lj.id)}, ${mlabel(m)}).`,base:b,pct:pi}; }
         const pc=pctCashback(a.cb,b); if(pc>0){ const v=Math.round(b*pc/100); if(v>0) desejo[chave("cb",lj.id,m)]={auto:"cashback",lj,m,v,venc,cat:"cop_cashback",forma:"Transferência",desc:`${voc().repasse} ${pctTxt(pc)}% — ${mlabel(m)}`,obs:`Calculado automaticamente: ${pctTxt(pc)}% sobre vendas de ${fmt(b)} (${cenNome(lj.id)}, ${mlabel(m)}).`,base:b,pct:pc}; }
       }
       // mensalidade e energia: todo mês, de "a partir de" até o mês seguinte (loja ativa)
@@ -4702,7 +4733,7 @@ function setConn(){
   const t=$("#connTxt"), dot=$("#connDot"); if(!t) return;
   dot.className="dot "+(S.me?"on":"");
   const th=S.me ? `<b>${esc(S.me.name)}</b><br>${esc(PAPEIS[S.claims.papel]||"")}` : ""; if(t.dataset.h!==th){ t.innerHTML=th; t.dataset.h=th; }
-  const mb=$("#meBox"); if(mb){ const h=S.me?`<button class="lnk" data-act="trocar-senha">Trocar senha</button><button class="lnk" data-act="sair">Sair</button><div id="versaoApp" class="versao-app">versão 93 · 30/10/2026</div>`:""; if(mb.dataset.h!==h){ mb.innerHTML=h; mb.dataset.h=h; } }
+  const mb=$("#meBox"); if(mb){ const h=S.me?`<button class="lnk" data-act="trocar-senha">Trocar senha</button><button class="lnk" data-act="sair">Sair</button><div id="versaoApp" class="versao-app">versão 97 · 01/12/2026</div>`:""; if(mb.dataset.h!==h){ mb.innerHTML=h; mb.dataset.h=h; } }
   const tb=$("#tenantBox");
   if(tb){ if(plat()){ const ts=[...S.tenants].sort((a,b)=>tNome(a).localeCompare(tNome(b)));
       const html=S.tid?`<span class="tb-l">Você está no cliente</span><select id="tenSel" aria-label="Trocar de cliente">${ts.map(t=>opt(t.id,tNome(t),S.tid)).join("")}</select><button class="btn sm tb-back" data-act="voltar-rede">← Voltar à área master</button>`:`<span class="tb-l">Área master</span><span class="tb-sub">${esc(PAPEIS[S.claims.papel])}</span>`;
@@ -4724,9 +4755,10 @@ const ERR_SB=[[/invalid login credentials/i,"Login ou senha incorretos."],[/bann
 const ERR_AUTH={"auth/invalid-credential":"Login ou senha incorretos.","auth/wrong-password":"Login ou senha incorretos.","auth/user-not-found":"Login ou senha incorretos.","auth/invalid-email":"E-mail inválido.","auth/too-many-requests":"Muitas tentativas. Aguarde alguns minutos e tente de novo.","auth/user-disabled":"Este acesso foi desativado.","auth/network-request-failed":"Sem conexão com a internet.","auth/weak-password":"Senha fraca. Use pelo menos 8 caracteres com letras e números.","auth/requires-recent-login":"Por segurança, entre de novo antes de trocar a senha."};
 const errAuth = e => { const m=(e&&e.message)||""; const x=ERR_SB.find(([r])=>r.test(m)); return x?x[1]:(ERR_AUTH[e&&e.code]||msgErro(e)); };
 function telaLogin(msg){
+  if(!msg&&new URLSearchParams(location.search).get("novo")) msg="✓ Cadastro concluído! Entre com o seu CNPJ e a senha que você criou. Seu teste grátis de 30 dias já começou.";
   document.body.classList.add("auth");
   $("#authRoot").innerHTML=authCard(`<form id="fLogin" class="fcol" novalidate><h1>Entrar</h1>
-    <div class="field"><label for="lgUser">CNPJ ou CPF</label><input id="lgUser" type="text" inputmode="numeric" autocomplete="username" placeholder="Somente números ou com pontuação" autofocus></div>
+    <div class="field"><label for="lgUser">CNPJ ou CPF</label><input id="lgUser" type="text" inputmode="numeric" autocomplete="username" placeholder="Somente números ou com pontuação" value="${esc((new URLSearchParams(location.search).get("login")||"").replace(/\D/g,""))}" autofocus></div>
     <div class="field"><label for="lgPass">Senha</label><input id="lgPass" type="password" autocomplete="current-password"></div>
     <div class="err" id="lgErr" role="alert">${esc(msg||"")}</div>
     <button class="btn pri big" type="submit">Entrar</button>
@@ -4813,7 +4845,9 @@ function vRede(){
    <div class="tbl-wrap"><table><thead><tr><th>Empresa · regional</th><th>Cliente</th><th>CNPJ (login)</th><th>Sócios</th><th>Contato</th><th class="r">Lojas</th><th>Último acesso</th>${masterRede()?"<th>BPO financeiro</th>":""}<th>Situação</th><th></th></tr></thead><tbody>
    ${lista.length?lista.map(t=>{ const m=t.matriz||{}; const am=t.acessoMaster; const lib=am&&tsMs(am.ate)>Date.now(); const ua=tsMs(t.ultimoAcesso); const dias=ua?Math.floor((Date.now()-ua)/864e5):null; return `<tr>
      <td>${celulaEmpresa(t)}</td>
-     <td><button type="button" class="link-btn desc" data-act="${ehBpo()?"entrar-tenant":"abrir-aba"}" data-id="${t.id}" title="${ehBpo()?"Entrar para lançar e editar":"Abrir em outra aba, só para leitura"}">${esc(tNome(t))}${ehBpo()?"":" ↗"}</button>${t.nome&&t.nome!==m.razao?`<div class="meta">${esc(t.nome)}</div>`:""}</td>
+     <td>${ehBpo()?`<button type="button" class="link-btn desc" data-act="entrar-tenant" data-id="${t.id}" title="Entrar para lançar e editar">${esc(tNome(t))}</button>`
+       :acessoLiberado(t)?`<button type="button" class="link-btn desc" data-act="abrir-aba" data-id="${t.id}" title="Acesso autorizado pelo cliente">${esc(tNome(t))} ↗</button><div class="meta pos">Acesso autorizado até ${dBR(String(t.acessoMaster.ate).slice(0,10))}</div>`
+       :`<span class="desc"><b>${esc(tNome(t))}</b></span><div class="meta">🔒 Só com autorização do cliente (chamado)</div>`}${t.nome&&t.nome!==m.razao?`<div class="meta">${esc(t.nome)}</div>`:""}</td>
      <td class="num">${esc(m.cnpj||"—")}</td>
      <td>${esc([m.franq1,m.franq2,m.franq3].filter(Boolean).join(", ")||"—")}</td>
      <td>${esc(m.telefone||"")}${m.telefone2?`<div class="meta">${esc(m.telefone2)}</div>`:""}<div class="meta">${esc(m.email||"")}</div></td>
@@ -4934,6 +4968,7 @@ function vPainelRede(){
   const filtroPer=periodoFiltro("rede");
   return header("Painel da rede",`${P.modo==="mes"&&P.atual?new Date().toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"}):"Vendo "+esc(P.nome)} · soma de ${tens.length} cliente(s)${ui.remp?" · "+esc(empNome(ui.remp)):""}${ui.rreg?" · regional "+esc(ui.rreg):""}`,
       `${filtrosEmpresa()}<button class="btn" data-act="recalc" title="Busca os números mais recentes de todos os clientes">Atualizar números</button>`)
+   + `<p class="note" style="margin:-6px 0 12px">🔒 Faturamento, despesas e contas somam só os clientes que autorizaram o acesso num chamado. Os dados dos demais são privados.</p>`
    + `<div class="toolbar dash-per">${filtroPer}</div>`
    + `<div class="sec-lbl">A rede</div><div class="kpis">
        ${card("Clientes ativos",`${ativos.length}<span class="val-sub">/${tens.length}</span>`,`${tens.length-ativos.length} suspenso(s)`,"",true)}
@@ -5427,7 +5462,7 @@ function vUsuarios(){
   const us=[...S.usr].sort((a,b)=>(a.perfil==="master"?0:1)-(b.perfil==="master"?0:1)||(a.nome||"").localeCompare(b.nome||""));
   const PL=planoCliente(), nC=colabsAtivos(), cheio=PL.lim!=null&&nC>=PL.lim;
   return header("Usuários","Colaboradores deste cliente. Cada um entra com o próprio CPF e senha, e só vê as telas que o master liberar.",g&&!cheio?`<button class="btn pri" data-act="novo-usuario">+ Novo colaborador</button>`:"")
-   + banners() + painelConversasCliente() + `<div class="plano-faixa ${cheio?"cheio":""}"><span>Assinatura Fluxxu <b>${PL.plano}</b> · ${Math.max(1,PL.lojas)} ${voc().un.toLowerCase()}(s) ativa(s) × ${fmt(PL.valorLoja)} = <b>${fmt(PL.mensal)}/mês</b>${PL.plano==="anual"?` (anual: ${fmt(PL.valor)})`:""} · vence todo dia ${PL.dia} · <b>${nC}</b> colaborador(es)${PL.lim!=null?` de ${PL.lim}`:""}</span>${cheio?'<span>Limite de colaboradores combinado com a equipe Fluxxu atingido.</span>':""}</div>` + painelBpoUsuario()
+   + banners() + painelConversasCliente() + `<div class="plano-faixa ${cheio?"cheio":""}"><span>Assinatura Fluxxu <b>${PL.plano}</b> · ${Math.max(1,PL.lojas)} ${voc().un.toLowerCase()}(s) ativa(s) × ${fmt(PL.valorLoja)} = <b>${fmt(PL.mensal)}/mês</b>${PL.plano==="anual"?` (anual: ${fmt(PL.valor)})`:""} · vence todo dia ${PL.dia}${S.tenant&&S.tenant.assinatura&&S.tenant.assinatura.trialAte>=HOJE?` · <b>teste grátis até ${dBR(S.tenant.assinatura.trialAte)}</b>`:""} · <b>${nC}</b> colaborador(es)${PL.lim!=null?` de ${PL.lim}`:""}</span>${cheio?'<span>Limite de colaboradores combinado com a equipe Fluxxu atingido.</span>':""}</div>` + painelBpoUsuario()
    + `<div class="tbl-wrap"><table class="usr-tab"><thead><tr><th>Nome</th><th>Login (CPF/CNPJ)</th><th>Contato</th><th>Aniversário</th><th>Acessos</th><th>Situação</th><th></th></tr></thead><tbody>
      ${us.map(u=>{ const eu=u.id===S.me.id; return `<tr>
        <td><div class="desc">${esc(u.nome||"")}${eu?' <span class="note">(você)</span>':""}</div><div class="meta">${esc(PAPEIS[u.perfil]||u.perfil||"")}</div></td>
@@ -5649,6 +5684,8 @@ document.addEventListener("click",async e=>{
   if(act==="conv-resp"&&ehBpo()){ const ac=a.dataset.v==="1"; a.disabled=true; FB.sb.rpc("conv_responder",{p_id:id,p_aceita:ac}).then(({error})=>{ a.disabled=false; if(error){ toast(msgErro(error)); return; } atualizarTabelas("conversas_bpo"); toast(ac?"Conversa aceita — o cliente já pode falar com você":"Pedido recusado");
       if(ac){ const c=(S.convRede||[]).find(x=>x.id===id); if(c){ c.status="aberta"; closeModal(); convModal(c,"bpo"); } } else closeModal(); }); return; }
   if(act==="conv-enc"){ confirmBtn(a,"Confirmar: encerrar conversa",()=>FB.sb.rpc("conv_encerrar",{p_id:id}).then(({error})=>{ if(error){ toast(msgErro(error)); return; } closeModal(); atualizarTabelas("conversas_bpo"); toast("Conversa encerrada"); })); return; }
+  if(act==="c-ir-mes"){ ui.c=ui.c||{}; ui.c.mes=a.dataset.v; render(); return; }
+  if(act==="au-desde"){ const d=$("#au_desde"); if(d){ d.value=a.dataset.v; a.closest(".au-aviso").innerHTML=`✓ Início ajustado para <b>${mlabel(a.dataset.v)}</b>. Clique em Salvar para gerar os lançamentos desses meses.`; } return; }
   if(act==="tipo-salvar"){ const v=$("#tipoNegSel").value; a.disabled=true; FB.sb.rpc("tenant_definir_tipo",{p_tid:S.tid,p_tipo:v}).then(({error})=>{ a.disabled=false; if(error){ toast(msgErro(error)); return; } S.tenant.tipoNegocio=v; atualizarTabelas("tenants"); render(); toast("Tipo de negócio: "+TIPOS_NEG[v].nome); }); return; }
   if(act==="equip-novo"){ equipForm(null,a.dataset.v||""); return; }
   if(act==="equip-edit"){ const e_=(S.equip||[]).find(x=>x.id===id); if(e_) equipForm(e_); return; }
