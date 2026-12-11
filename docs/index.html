@@ -518,6 +518,7 @@ table.dre tr.dre-grp{cursor:pointer}table.dre tr.dre-grp:hover td{background:var
 .bp-arq span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.bp-arq small{color:var(--muted);flex:0 0 auto}.bp-arq:hover{border-color:var(--brand)}
 .bp-pend{display:flex;flex-wrap:wrap;gap:6px;padding:8px 14px 0}.bp-chip{display:inline-flex;align-items:center;gap:5px;background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:3px 4px 3px 10px;font-size:12px;max-width:100%}
 .bp-chip button{border:0;background:transparent;cursor:pointer;font-size:15px;line-height:1;color:var(--muted);padding:0 5px}.bp-clip{padding:0 12px;font-size:16px}
+.lj-esc{display:flex;flex-direction:column;gap:4px}.lj-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:2px 14px;margin:4px 0 0 26px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2)}.tag.nv-lj{background:var(--surface-2);color:var(--ink-2)}
 .bpo-regras{margin:10px 0 0;padding-left:18px;font-size:13px;color:var(--ink-2);display:flex;flex-direction:column;gap:3px}.bpo-p{margin-bottom:14px}.bpo-p .ctr-l{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start}
 .aviso-bpo{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px}.danger-l{color:var(--neg,#c0392b)!important}
 .dg-bar{flex-wrap:wrap;align-items:center}.dg-per{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-2)}
@@ -974,7 +975,7 @@ const VIEWS_T = [
   ["sep"],["cmv","Rateio de despesas"],["lancamentos","Lançamentos"],["fornecedores","Fornecedores"],["agenda","Agenda"],["lojas","Lojas"],["sep"],["chat","Bate-papo"],["chamados","Chamados"],["historico","Histórico"],["usuarios","Usuários"],["config","Configurações"]
 ];
 function viewsOk(){ if(plat()&&!S.tid){ return masterRede()?[["painelrede","Painel da rede"],["chamadosrede","Chamados"],["rede","Clientes"],["assinaturas","Assinaturas"],["planorede","Plano de contas da rede"],["sep"],["equiperede","Equipe da rede"],["diariorede","Histórico da rede"],["meucad","Meu cadastro"]]:(ehBpo()?[["rede","Meus clientes"],["sep"],["meucad","Meu cadastro"]]:[["rede","Clientes"],["chamadosrede","Chamados"],["sep"],["meucad","Meu cadastro"]]); }
-  const v=[]; if(S.tid) VIEWS_T.map(x=>x[0]==="lojas"?[x[0],voc().uns]:x).forEach(x=>{ if(x[0]==="chamados"&&!(gestorFranq()||obsTenant()||(plat()&&!ehBpo()))) return; if(x[0]==="historico"&&!(gestorFranq()||plat()||obsTenant())) return; if(x[0]==="chat"&&plat()&&!bpoTenant()) return; if(x[0]==="usuarios"&&!(gestorFranq()||plat())) return; if(x[0]==="envios") return; if(x[0]==="cmv"&&lojasCmv().length<2) return; if(VIEW_MOD[x[0]]&&nivel(VIEW_MOD[x[0]])<1) return; if(x[0]==="sep"&&(!v.length||v[v.length-1][0]==="sep")) return; v.push(x); }); while(v.length&&v[v.length-1][0]==="sep") v.pop(); return v; }
+  const v=[]; if(S.tid) VIEWS_T.map(x=>x[0]==="lojas"?[x[0],voc().uns]:x).forEach(x=>{ if(x[0]==="chamados"&&!(gestorFranq()||obsTenant()||(plat()&&!ehBpo()))) return; if(x[0]==="historico"&&!(gestorFranq()||plat()||obsTenant())) return; if(x[0]==="chat"&&plat()&&!bpoTenant()) return; if(x[0]==="usuarios"&&!(gestorFranq()||plat())) return; if(x[0]==="envios") return; if((x[0]==="conciliacao"||x[0]==="cmv")&&minhasLojas()) return; if(x[0]==="cmv"&&lojasCmv().length<2) return; if(VIEW_MOD[x[0]]&&nivel(VIEW_MOD[x[0]])<1) return; if(x[0]==="sep"&&(!v.length||v[v.length-1][0]==="sep")) return; v.push(x); }); while(v.length&&v[v.length-1][0]==="sep") v.pop(); return v; }
 function renderNav(){
   const VIEWS=viewsOk(); const ladoT=plat()?"rede":"franq";
   const pend=S.cham.filter(c=>(c.status==="aberto"&&souAtCh(c))||chNaoLido(c)||(souDonoCh(c)&&c.acesso&&c.acesso.status==="pedido"&&c.status==="atendimento")).length;
@@ -4547,6 +4548,7 @@ function vocLojaSt(){ const u=voc().uns; if(typeof LOJA_ST!=="undefined"){ LOJA_
 // com BPO ativo, os usuários do cliente (master e colaboradores) acompanham e têm Agenda, Chamados e lojas do funil livres
 const obsTenant = () => !!S.tenant && !!S.tenant.bpoUid && ["master","colab"].includes(S.claims.papel);
 const OBS_CAD=["ag","forn","lojas"];
+const minhasLojas = () => { if(S.claims.papel!=="colab") return null; const u=S.usr.find(x=>x.id===(S.me&&S.me.id)); return u&&Array.isArray(u.lojas)&&u.lojas.length?u.lojas:null; };   // colaborador restrito a algumas lojas
 const podeDel = () => !obsTenant();   // com BPO ativo, só o BPO exclui
 const LOJA_FUNIL=["oportunidade","prospeccao","perdida"];
 const lojaFunil = l => LOJA_FUNIL.includes((l&&l.status&&LOJA_ST&&LOJA_ST[l.status])?l.status:((l&&l.ativa===false)?"inativa":"ativa"));
@@ -4760,7 +4762,7 @@ function setConn(){
   const t=$("#connTxt"), dot=$("#connDot"); if(!t) return;
   dot.className="dot "+(S.me?"on":"");
   const th=S.me ? `<b>${esc(S.me.name)}</b><br>${esc(PAPEIS[S.claims.papel]||"")}` : ""; if(t.dataset.h!==th){ t.innerHTML=th; t.dataset.h=th; }
-  const mb=$("#meBox"); if(mb){ const h=S.me?`<button class="lnk" data-act="trocar-senha">Trocar senha</button><button class="lnk" data-act="sair">Sair</button><div id="versaoApp" class="versao-app">versão 98 · 11/12/2026</div>`:""; if(mb.dataset.h!==h){ mb.innerHTML=h; mb.dataset.h=h; } }
+  const mb=$("#meBox"); if(mb){ const h=S.me?`<button class="lnk" data-act="trocar-senha">Trocar senha</button><button class="lnk" data-act="sair">Sair</button><div id="versaoApp" class="versao-app">versão 99 · 11/12/2026</div>`:""; if(mb.dataset.h!==h){ mb.innerHTML=h; mb.dataset.h=h; } }
   const tb=$("#tenantBox");
   if(tb){ if(plat()){ const ts=[...S.tenants].sort((a,b)=>tNome(a).localeCompare(tNome(b)));
       const html=S.tid?`<span class="tb-l">Você está no cliente</span><select id="tenSel" aria-label="Trocar de cliente">${ts.map(t=>opt(t.id,tNome(t),S.tid)).join("")}</select><button class="btn sm tb-back" data-act="voltar-rede">← Voltar à área master</button>`:`<span class="tb-l">Área master</span><span class="tb-sub">${esc(PAPEIS[S.claims.papel])}</span>`;
@@ -5530,7 +5532,8 @@ const NIV_TXT=["Não acessa","Só leitura","Pode editar"];
 function resumoPerm(u){
   if(u.perfil==="master") return '<span class="note">Acesso total (dono da conta)</span>';
   const p=u.perm||{}; const ed=MODS.filter(m=>(+p[m[0]]||0)>=2).map(m=>m[1]), le=MODS.filter(m=>(+p[m[0]]||0)===1).map(m=>m[1]);
-  return `${ed.length?`<div><span class="tag nv2">edita</span> ${esc(ed.join(", "))}</div>`:""}${le.length?`<div><span class="tag nv1">lê</span> ${esc(le.join(", "))}</div>`:""}${!ed.length&&!le.length?'<span class="note">nenhuma tela liberada</span>':""}`;
+  const lj=Array.isArray(u.lojas)&&u.lojas.length?u.lojas.map(id=>{ const l=S.lojas.find(x=>x.id===id); return l?lojaNome(l):null; }).filter(Boolean):null;
+  return `${ed.length?`<div><span class="tag nv2">edita</span> ${esc(ed.join(", "))}</div>`:""}${le.length?`<div><span class="tag nv1">lê</span> ${esc(le.join(", "))}</div>`:""}${!ed.length&&!le.length?'<span class="note">nenhuma tela liberada</span>':""}<div><span class="tag nv-lj">lojas</span> ${lj?esc(lj.join(", ")):'<span class="note">todas</span>'}</div>`;
 }
 function vUsuarios(){
   const g=podeGerirUsr();
@@ -5548,7 +5551,7 @@ function vUsuarios(){
        <td>${u.ativo===false?'<span class="pill st-vencido">Bloqueado</span>':'<span class="pill st-pago">Ativo</span>'}</td>
        <td class="r" style="white-space:nowrap">${g&&u.perfil==="colab"?`<button class="btn sm" data-act="edit-colab" data-id="${esc(u.id)}">Editar</button> <button class="icon-btn" data-act="usr-senha" data-id="${esc(u.id)}">Senha</button>`:eu?`<button class="icon-btn" data-act="trocar-senha">Trocar minha senha</button>`:""}</td></tr>`; }).join("")||`<tr><td colspan="7" class="empty">Nenhum usuário.</td></tr>`}
    </tbody></table></div>
-   <p class="note" style="margin:10px 0 0">O login do master é o CNPJ da matriz. Colaboradores entram com o CPF. As mudanças de acesso valem na hora. <b>Contas a pagar, Contas a receber, Chamados, Histórico e Usuários são exclusivos do master.</b> O bate-papo é de todos os usuários (e do BPO, se houver).</p>`;
+   <p class="note" style="margin:10px 0 0">O login do master é o CNPJ da matriz. Colaboradores entram com o CPF e podem ficar restritos a algumas lojas. As mudanças de acesso valem na hora. <b>Contas a pagar, Contas a receber, Chamados, Histórico e Usuários são exclusivos do master.</b> O bate-papo é de todos os usuários (e do BPO, se houver).</p>`;
 }
 function permGrid(p){
   return `<div class="pg-atalhos pg-top"><span class="flabel">Tipo de acesso</span><button type="button" class="btn sm" data-pm="2">Acesso total</button><button type="button" class="btn sm" data-pm="1">Observador (só vê)</button><button type="button" class="btn sm" data-pm="0">Sem acesso</button><span class="note">ou personalize tela a tela abaixo</span></div>
@@ -5556,6 +5559,14 @@ function permGrid(p){
     ${MODS_COLAB.map(([k,n,,mx])=>{ const v=Math.min(+((p||{})[k])||0,mx); return `<div class="pg-r"><span>${esc(n)}</span>${[0,1,2].map(l=>l>mx?`<span class="pg-na" title="Esta tela é só de consulta">—</span>`:`<label><input type="radio" name="pm_${k}" value="${l}" ${v===l?"checked":""} aria-label="${esc(n)}: ${NIV_TXT[l]}"></label>`).join("")}</div>`; }).join("")}
     </div>`;
 }
+function lojasColabHTML(u){
+  const ljs=lojasOrd(), sel=Array.isArray(u.lojas)&&u.lojas.length?u.lojas:null;
+  return `<div class="sect">Lojas que este colaborador vê</div>
+    <div class="lj-esc"><label class="chkline"><input type="radio" name="coLjM" value="todas" ${sel?"":"checked"}> <span><b>Todas as lojas</b> <span class="note">— inclusive as que forem abertas depois</span></span></label>
+      <label class="chkline"><input type="radio" name="coLjM" value="algumas" ${sel?"checked":""}> <span><b>Só as lojas marcadas</b> <span class="note">— não vê lançamentos, agenda nem dados das outras</span></span></label>
+      <div class="lj-lista" id="coLjs" ${sel?"":"hidden"}>${ljs.map(l=>`<label class="chkline"><input type="checkbox" value="${esc(l.id)}" ${sel&&sel.includes(l.id)?"checked":""}> ${esc(lojaNome(l))}${lojaOper(l)?"":' <span class="note">(não operando)</span>'}</label>`).join("")||'<span class="note">Nenhuma loja cadastrada ainda.</span>'}</div></div>`;
+}
+function lerLojasColab(){ const m=document.querySelector('input[name="coLjM"]:checked'); if(!m||m.value==="todas") return null; return [...document.querySelectorAll('#coLjs input[type=checkbox]:checked')].map(c=>c.value); }
 function lerPerm(){ const o={}; MODS_COLAB.forEach(([k])=>{ const r=document.querySelector(`input[name="pm_${k}"]:checked`); o[k]=r?+r.value:0; }); return o; }
 function colabModal(u){
   const novo=!u; u=u||{perm:{dash:1,lanc:2,forn:2,ag:2}};
@@ -5571,16 +5582,19 @@ function colabModal(u){
     <p class="note" style="margin:-4px 0 0">Mínimo de 8 caracteres, com letras e números. O e-mail é usado se ele esquecer a senha.</p>`:`<label class="chkline" style="padding-top:0"><input type="checkbox" id="coA" ${u.ativo===false?"":"checked"}> Acesso ativo (desmarque para bloquear sem excluir)</label>`}
     <div class="sect">O que este colaborador acessa</div>
     ${permGrid(u.perm)}
+    ${lojasColabHTML(u)}
     <div class="err" id="coErr" role="alert"></div>
     <div class="foot"><div></div><div><button type="button" class="btn" data-close>Cancelar</button><button type="submit" class="btn pri">${novo?"Criar acesso":"Salvar alterações"}</button></div></div></form>`,true,m=>{
     $("#coC").addEventListener("blur",e=>{ e.target.value=fmtDoc(e.target.value); });
+    m.querySelectorAll('input[name="coLjM"]').forEach(r=>r.addEventListener("change",()=>{ $("#coLjs").hidden=r.value!=="algumas"||!r.checked; }));
     m.querySelectorAll("[data-pm]").forEach(b=>b.addEventListener("click",()=>{ const l=+b.dataset.pm; MODS_COLAB.forEach(([k,,,mx])=>{ const r=m.querySelector(`input[name="pm_${k}"][value="${Math.min(l,mx)}"]`); if(r) r.checked=true; }); }));
     $("#fCo").addEventListener("submit",async e=>{ e.preventDefault(); const err=$("#coErr"); err.textContent="";
-      const d={nome:$("#coN").value.trim(),telefone:$("#coT").value.trim(),email:$("#coE").value.trim(),nascimento:$("#coD").value||null,perm:lerPerm()};
+      const d={nome:$("#coN").value.trim(),telefone:$("#coT").value.trim(),email:$("#coE").value.trim(),nascimento:$("#coD").value||null,perm:lerPerm(),lojas:lerLojasColab()};
       if(!d.nome){ err.textContent="Informe o nome."; $("#coN").focus(); return; }
       if(novo&&digitos($("#coC").value).length!==11){ err.textContent="Informe o CPF com 11 dígitos — ele é o login."; $("#coC").focus(); return; }
       if(!/^\S+@\S+\.\S+$/.test(d.email)){ err.textContent="Informe um e-mail válido."; $("#coE").focus(); return; }
       if(!MODS_COLAB.some(([k])=>d.perm[k]>0)){ err.textContent="Libere pelo menos uma tela para o colaborador."; return; }
+      if(d.lojas&&!d.lojas.length){ err.textContent="Marque pelo menos uma loja, ou escolha “Todas as lojas”."; return; }
       const b=e.submitter; b.disabled=true;
       try{
         if(novo){ const sn=$("#coS").value.trim(); if(sn&&senhaFraca(sn)){ err.textContent="A senha precisa de pelo menos 8 caracteres, com letras e números."; b.disabled=false; return; }
