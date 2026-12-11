@@ -513,6 +513,19 @@ table.dre tr.dre-grp{cursor:pointer}table.dre tr.dre-grp:hover td{background:var
 .msg.meu .msg-b{background:var(--accent-soft);border-color:#BDEFD3;border-radius:12px 12px 4px 12px}
 .msg-a{font-size:11.5px;font-weight:700}.msg-a span{font-weight:400;color:var(--muted)}.msg-t{font-size:13.5px;margin:2px 0;white-space:normal;word-wrap:break-word}.msg-b small{font-size:10.5px;color:var(--muted)}
 .msg-sis{align-self:center;max-width:85%;text-align:center;background:var(--line-2);border-radius:10px;padding:5px 10px;font-size:12px;color:var(--ink-2)}.msg-sis small{display:block;font-size:10.5px;color:var(--muted)}
+.bp-chat .chat-msgs{max-height:calc(100vh - 300px)}.bp-arqs{display:flex;flex-direction:column;gap:4px;margin:4px 0}
+.bp-arq{display:flex;align-items:center;gap:6px;max-width:100%;text-align:left;font:inherit;font-size:12.5px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:5px 8px;cursor:pointer;color:var(--ink)}
+.bp-arq span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.bp-arq small{color:var(--muted);flex:0 0 auto}.bp-arq:hover{border-color:var(--brand)}
+.bp-pend{display:flex;flex-wrap:wrap;gap:6px;padding:8px 14px 0}.bp-chip{display:inline-flex;align-items:center;gap:5px;background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:3px 4px 3px 10px;font-size:12px;max-width:100%}
+.bp-chip button{border:0;background:transparent;cursor:pointer;font-size:15px;line-height:1;color:var(--muted);padding:0 5px}.bp-clip{padding:0 12px;font-size:16px}
+.bpo-regras{margin:10px 0 0;padding-left:18px;font-size:13px;color:var(--ink-2);display:flex;flex-direction:column;gap:3px}.bpo-p{margin-bottom:14px}.bpo-p .ctr-l{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start}
+.aviso-bpo{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px}.danger-l{color:var(--neg,#c0392b)!important}
+.dg-bar{flex-wrap:wrap;align-items:center}.dg-per{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-2)}
+.dg-lista{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}.dg-l{display:flex;align-items:flex-start;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line-2)}.dg-l:last-child{border-bottom:0}
+.dg-t{flex:1;min-width:0;font-size:13.5px;line-height:1.45;word-wrap:break-word}.dg-em{color:var(--muted);white-space:nowrap}.dg-l>.tag{flex:0 0 auto;font-size:10.5px}
+.dg-ic{flex:0 0 auto;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;background:var(--surface-2);color:var(--ink-2);border:1px solid var(--line)}
+.dg-ic.dg-registro{background:var(--accent-soft);color:var(--brand);border-color:transparent}
+@media (max-width:640px){.dg-l{flex-wrap:wrap}.dg-t{flex:1 1 calc(100% - 40px)}.dg-l>.tag{margin-left:32px}.dg-em{white-space:normal}}
 .chat-in{display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--line)}.chat-in textarea{flex:1;resize:vertical;min-height:44px;font:inherit}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .chat-acesso.ok{background:#12301e}:root:not([data-theme="light"]) .chat-acesso.alerta-acesso{background:#3A2F10}}
 @media (max-width:900px){.chat-wrap{grid-template-columns:1fr}.chat-lista{max-height:220px}}
@@ -881,7 +894,7 @@ const statusPill = l => `<span class="pill st-${statusOf(l)}">${statusTxt(l)}</s
 const COL = {ext:"extrato_mov",equip:"equipamentos",manut:"manutencoes",div:"divisoes",lanc:"lancamentos", forn:"fornecedores", ag:"agenda", lojas:"lojas", usr:"usuarios", rec:"recorrencias"};
 function clean(o){ const r={}; for(const k in o){ if(k!=="id"&&o[k]!==undefined) r[k]=o[k]; } return r; }
 const ROT={div:"Rateio de despesas",lanc:"Lançamento",forn:"Fornecedor",ag:"Compromisso",lojas:"Loja",rec:"Recorrência",usr:"Usuário"};
-function checarEscrita(kind,data){ if(S.role==="ro"&&obsTenant()&&["ag","forn","lojas","equip","manut"].includes(kind)) return; if(S.role==="ro"){ toast("Somente leitura — você não pode alterar dados aqui."); throw new Error("ro"); } }
+function checarEscrita(kind,data){ if(obsTenant()){ if(["ag","forn","lojas","equip","manut"].includes(kind)&&nivel(kind==="equip"||kind==="manut"?"lojas":kind)>=2) return; toast("Com o BPO ativo, só o BPO lança, dá baixa e mexe no plano de contas."); throw new Error("ro"); } if(S.role==="ro"){ toast("Somente leitura — você não pode alterar dados aqui."); throw new Error("ro"); } }
 function logRede(kind,id,modo,data){ if(!masterRede()) return; const am=S.tenant&&S.tenant.acessoMaster; const r=data&&(data.descricao||data.condominio||data.empresa||data.nome)||id; diario("Alteração autorizada",`${ROT[kind]||kind} ${modo}: ${r}`,{cat:"alteracao",chamadoId:(am&&am.chamadoId)||""}); }
 async function save(kind,id,data){
   checarEscrita(kind,data); data=clean(data);
@@ -890,6 +903,7 @@ async function save(kind,id,data){
   logRede(kind,id,novo?"criado":"alterado",data);
 }
 async function del(kind,id){
+  if(obsTenant()){ toast("Com o BPO ativo, só o BPO pode excluir."); throw new Error("ro"); }
   checarEscrita(kind,(S[kind]||[]).find(x=>x.id===id)); const antes=(S[kind]||[]).find(x=>x.id===id);
   try{ await S.db.collection(COL[kind]).doc(id).delete(); }catch(e){ handleErr(e); throw e; }
   logRede(kind,id,"excluído",antes);
@@ -951,14 +965,16 @@ const ICONS = {
   taxas:'<circle cx="7.5" cy="7.5" r="2.5"/><circle cx="16.5" cy="16.5" r="2.5"/><path d="M18 5L6 19"/>',
   chamados:'<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
   diario:'<path d="M6 3h11a1 1 0 011 1v17H7a2 2 0 01-2-2V4a1 1 0 011-1z"/><path d="M9 7h6M9 11h6M9 15h4"/>',
+  historico:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  chat:'<path d="M4 5h16v10H10l-4 4v-4H4z"/><path d="M8 9h8M8 12h5"/>',
   config:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>'
 };
 const VIEWS_T = [
   ["painel","Dashboard"],["receber","Contas a receber"],["pagar","Contas a pagar"],["fluxo","Fluxo de caixa"],["dre","DRE financeiro"],["desempenho","Desempenho"],["conciliacao","Conciliação bancária"],
-  ["sep"],["cmv","Rateio de despesas"],["lancamentos","Lançamentos"],["fornecedores","Fornecedores"],["agenda","Agenda"],["lojas","Lojas"],["sep"],["envios","Envio de contas"],["chamados","Chamados"],["usuarios","Usuários"],["config","Configurações"]
+  ["sep"],["cmv","Rateio de despesas"],["lancamentos","Lançamentos"],["fornecedores","Fornecedores"],["agenda","Agenda"],["lojas","Lojas"],["sep"],["chat","Bate-papo"],["chamados","Chamados"],["historico","Histórico"],["usuarios","Usuários"],["config","Configurações"]
 ];
-function viewsOk(){ if(plat()&&!S.tid){ return masterRede()?[["painelrede","Painel da rede"],["chamadosrede","Chamados"],["rede","Clientes"],["assinaturas","Assinaturas"],["planorede","Plano de contas da rede"],["sep"],["equiperede","Equipe da rede"],["diariorede","Histórico da rede"],["meucad","Meu cadastro"]]:(ehBpo()?[["rede","Meus clientes"],["enviosrede","Envio de contas"],["chamadosrede","Chamados"],["sep"],["meucad","Meu cadastro"]]:[["rede","Clientes"],["enviosrede","Envio de contas"],["chamadosrede","Chamados"],["sep"],["meucad","Meu cadastro"]]); }
-  const v=[]; if(S.tid) VIEWS_T.map(x=>x[0]==="lojas"?[x[0],voc().uns]:x).forEach(x=>{ if(["chamados","diario"].includes(x[0])&&!(gestorFranq()||plat()||obsTenant())) return; if(x[0]==="usuarios"&&!(gestorFranq()||plat())) return; if(x[0]==="envios"&&!temBpo()) return; if(x[0]==="cmv"&&lojasCmv().length<2) return; if(VIEW_MOD[x[0]]&&nivel(VIEW_MOD[x[0]])<1) return; if(x[0]==="sep"&&(!v.length||v[v.length-1][0]==="sep")) return; v.push(x); }); while(v.length&&v[v.length-1][0]==="sep") v.pop(); return v; }
+function viewsOk(){ if(plat()&&!S.tid){ return masterRede()?[["painelrede","Painel da rede"],["chamadosrede","Chamados"],["rede","Clientes"],["assinaturas","Assinaturas"],["planorede","Plano de contas da rede"],["sep"],["equiperede","Equipe da rede"],["diariorede","Histórico da rede"],["meucad","Meu cadastro"]]:(ehBpo()?[["rede","Meus clientes"],["sep"],["meucad","Meu cadastro"]]:[["rede","Clientes"],["chamadosrede","Chamados"],["sep"],["meucad","Meu cadastro"]]); }
+  const v=[]; if(S.tid) VIEWS_T.map(x=>x[0]==="lojas"?[x[0],voc().uns]:x).forEach(x=>{ if(x[0]==="chamados"&&!(gestorFranq()||obsTenant()||(plat()&&!ehBpo()))) return; if(x[0]==="historico"&&!(gestorFranq()||plat()||obsTenant())) return; if(x[0]==="chat"&&plat()&&!bpoTenant()) return; if(x[0]==="usuarios"&&!(gestorFranq()||plat())) return; if(x[0]==="envios") return; if(x[0]==="cmv"&&lojasCmv().length<2) return; if(VIEW_MOD[x[0]]&&nivel(VIEW_MOD[x[0]])<1) return; if(x[0]==="sep"&&(!v.length||v[v.length-1][0]==="sep")) return; v.push(x); }); while(v.length&&v[v.length-1][0]==="sep") v.pop(); return v; }
 function renderNav(){
   const VIEWS=viewsOk(); const ladoT=plat()?"rede":"franq";
   const pend=S.cham.filter(c=>(c.status==="aberto"&&souAtCh(c))||chNaoLido(c)||(souDonoCh(c)&&c.acesso&&c.acesso.status==="pedido"&&c.status==="atendimento")).length;
@@ -967,7 +983,7 @@ function renderNav(){
   const envNovosT=bpoTenant()?(S.envios||[]).filter(e=>!e.recebidoEm).length:0;
   const pendRede=(S.chamRede||[]).filter(c=>(c.status==="aberto"&&souAtCh(c))||(c.status==="atendimento"&&chNaoLido(c))).length;
   $("#nav").innerHTML = VIEWS.map(v=> v[0]==="sep" ? '<div class="sep"></div>' :
-    `<button data-nav="${v[0]}" ${ui.view===v[0]?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[v[0]]}</svg>${v[1]}${v[0]==="pagar"&&S.lanc.some(l=>!l.pago&&l.venc<HOJE&&l.tipo==="despesa")?`<span class="badge">${S.lanc.filter(l=>!l.pago&&l.venc<HOJE&&l.tipo==="despesa").length}</span>`:""}${v[0]==="receber"&&S.lanc.some(l=>!l.pago&&l.venc<HOJE&&l.tipo==="receita")?`<span class="badge">${S.lanc.filter(l=>!l.pago&&l.venc<HOJE&&l.tipo==="receita").length}</span>`:""}${v[0]==="chamados"&&pend?`<span class="badge">${pend}</span>`:""}${v[0]==="chamadosrede"&&pendRede?`<span class="badge">${pendRede}</span>`:""}${v[0]==="enviosrede"&&envNovos?`<span class="badge">${envNovos}</span>`:""}${v[0]==="rede"&&ehBpo()&&((S.ctrRede||[]).some(c=>c.status==="proposto")||(S.convRede||[]).some(c=>c.status==="pedida"||convNova(c,"bpo")))?`<span class="badge">${(S.ctrRede||[]).filter(c=>c.status==="proposto").length+(S.convRede||[]).filter(c=>c.status==="pedida"||convNova(c,"bpo")).length}</span>`:""}${v[0]==="envios"&&envNovosT?`<span class="badge">${envNovosT}</span>`:""}</button>`).join("");
+    `<button data-nav="${v[0]}" ${ui.view===v[0]?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[v[0]]}</svg>${v[1]}${v[0]==="pagar"&&S.lanc.some(l=>!l.pago&&l.venc<HOJE&&l.tipo==="despesa")?`<span class="badge">${S.lanc.filter(l=>!l.pago&&l.venc<HOJE&&l.tipo==="despesa").length}</span>`:""}${v[0]==="receber"&&S.lanc.some(l=>!l.pago&&l.venc<HOJE&&l.tipo==="receita")?`<span class="badge">${S.lanc.filter(l=>!l.pago&&l.venc<HOJE&&l.tipo==="receita").length}</span>`:""}${v[0]==="chamados"&&pend?`<span class="badge">${pend}</span>`:""}${v[0]==="chamadosrede"&&pendRede?`<span class="badge">${pendRede}</span>`:""}${v[0]==="enviosrede"&&envNovos?`<span class="badge">${envNovos}</span>`:""}${v[0]==="rede"&&ehBpo()&&((S.ctrRede||[]).some(c=>c.status==="proposto")||(S.convRede||[]).some(c=>c.status==="pedida"||convNova(c,"bpo")))?`<span class="badge">${(S.ctrRede||[]).filter(c=>c.status==="proposto").length+(S.convRede||[]).filter(c=>c.status==="pedida"||convNova(c,"bpo")).length}</span>`:""}${v[0]==="chat"&&chatNaoLidas()?`<span class="badge">${chatNaoLidas()}</span>`:""}</button>`).join("");
   $("#nav").insertAdjacentHTML("beforeend",`<div class="sep"></div><a class="nav-manual" href="#" data-act="manual-baixar" title="Abrir o manual em PDF (cópia identificada com o seu nome)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/><path d="M9 8h6M9 11h6"/></svg>Manual do usuário <small>PDF</small></a><button class="nav-conta" data-act="trocar-senha">Trocar senha</button><button class="nav-conta nav-sair" data-act="sair">Sair</button>`);
 }
 
@@ -1096,6 +1112,7 @@ function banners(){
   return bannersBase();
 }
 function bannerCobranca(){
+  return ""; // cobrança de BPO pela plataforma descontinuada
   if(!S.tid||plat()||!masterFranq()) return "";
   const ab=(S.cobT||[]).filter(c=>c.status==="emitida"); if(!ab.length) return "";
   return ab.map(c=>{ const venc=c.venc<HOJE?`<b class="neg">venceu em ${dBR(c.venc)}</b>`:`vence em <b>${dBR(c.venc)}</b>`;
@@ -1486,21 +1503,18 @@ function novoChamadoFr(tidPreset){
   const temB = id => !!((S.tenants.find(t=>t.id===id)||(id===S.tid?S.tenant:null)||{}).bpoUid);
   openModal(`<h2>Abrir chamado</h2><form id="fNc" class="fcol" novalidate>
     ${obs&&!tidPreset?`<div class="field"><label for="ncT">Cliente</label><select id="ncT">${opt("","Escolha o cliente…","")}${[...S.tenants].sort((a,b)=>tNome(a).localeCompare(tNome(b))).map(t=>opt(t.id,tNome(t),"")).join("")}</select></div>`:""}
-    <div class="field"><span class="flabel">Para quem é o chamado?</span><div class="esc-ops" id="ncDest">
-      <label class="esc-op"><input type="radio" name="ncDst" value="sistema" checked><span><b>Sistema</b><small>Dúvidas e problemas no Fluxxu, ajustes no sistema. Atendido pela equipe Fluxxu.</small></span></label>
-      <label class="esc-op" id="ncOpBpo"><input type="radio" name="ncDst" value="bpo"><span><b>BPO financeiro</b><small>Lançamentos, contas, notas e informações das lojas. Atendido pelo BPO; a equipe Fluxxu acompanha.</small></span></label></div>
-      <span class="note" id="ncSemBpo" hidden>Este cliente não tem BPO financeiro.</span></div>
+    <input type="radio" name="ncDst" value="sistema" checked hidden><p class="note" style="margin:0">Chamados são atendidos pela <b>equipe Fluxxu</b>: dúvidas, problemas no sistema, ajustes e sugestões de melhoria. Para falar com o BPO, use o <b>Bate-papo</b>.</p>
     <div class="field"><label for="ncA">Assunto</label><input id="ncA" maxlength="120" placeholder="Ex.: DRE de outubro, taxa da maquininha, importação…"></div>
     <div class="field"><label for="ncD">Do que você precisa?</label><textarea id="ncD" rows="5" maxlength="2000" placeholder="Explique o que aconteceu e o que precisa ser feito."></textarea></div>
     <div class="err" id="ncErr" role="alert"></div>
     <div class="foot"><div></div><div><button type="button" class="btn" data-close>Cancelar</button><button type="submit" class="btn pri">Abrir chamado</button></div></div></form>`,false,()=>{
-    const ajusta=()=>{ const id=($("#ncT")||{}).value||tid; const tem=id&&temB(id); $("#ncOpBpo").hidden=!tem; $("#ncSemBpo").hidden=!(id&&!tem); if(!tem){ const r=document.querySelector('input[name="ncDst"][value="sistema"]'); if(r) r.checked=true; } };
+    const ajusta=()=>{};
     ajusta(); const sel=$("#ncT"); if(sel) sel.addEventListener("change",ajusta);
     $("#fNc").addEventListener("submit",async e=>{ e.preventDefault(); const b=e.submitter; const err=$("#ncErr"); err.textContent="";
       const id=($("#ncT")||{}).value||tid; if(obs&&!id){ err.textContent="Escolha o cliente."; return; }
       const dest=(document.querySelector('input[name="ncDst"]:checked')||{}).value||"sistema";
       b.disabled=true; const {data,error}=await FB.sb.rpc("ch_abrir",{p_assunto:$("#ncA").value,p_descricao:$("#ncD").value,p_destino:dest,p_tid:obs?id:null}); b.disabled=false;
-      if(error){ err.textContent=msgErro(error); return; } closeModal(); ui.chSel=data; ui.chFiltro="todos"; atualizarTabelas("chamados","mensagens","diario"); toast(dest==="bpo"?"Chamado aberto para o BPO":"Chamado aberto para o Sistema"); }); },"all");
+      if(error){ err.textContent=msgErro(error); return; } closeModal(); ui.chSel=data; ui.chFiltro="todos"; atualizarTabelas("chamados","mensagens","diario"); toast("Chamado aberto para a equipe Fluxxu"); }); },"all");
 }
 function encerrarChamadoModal(c){
   let nota=0;
@@ -1811,9 +1825,9 @@ async function removerAnexo(lid,aid){
   const {error:e1}=await FB.sb.from(COL.lanc).update({data:{...row.data,anexos:anxDe(row.data).filter(x=>x.id!==aid)}}).eq("id",lid); if(e1) throw e1;
   diario("Anexo removido",`${a?a.nome:""} — lançamento #${row.data.numero||""}`,{cat:"lancamento"}); atualizarTabelas("lancamentos");
 }
-async function baixarAnexo(aid,btn){
+async function baixarAnexo(aid,btn,tab){
   const t0=btn?btn.innerHTML:""; if(btn){ btn.disabled=true; btn.textContent="Baixando…"; }
-  try{ const {data,error}=await FB.sb.from("anexos").select("data,conteudo").eq("id",aid).single(); if(error) throw error;
+  try{ const {data,error}=await FB.sb.from(tab||"anexos").select("data,conteudo").eq("id",aid).single(); if(error) throw error;
     const bin=atob(data.conteudo); const u8=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u8[i]=bin.charCodeAt(i);
     const url=URL.createObjectURL(new Blob([u8],{type:data.data.tipo||"application/octet-stream"}));
     const a=document.createElement("a"); a.href=url; a.download=data.data.nome||"anexo"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),4000);
@@ -1996,7 +2010,7 @@ function valorExtenso(c){ const r=Math.floor(c/100), cs=c%100;
   const mil=Math.floor(r/1000), resto=r%1000; let t=(mil?(mil===1?"mil":ate999(mil)+" mil")+(resto?(resto<100||resto%100===0?" e ":" ")+ate999(resto):""):ate999(resto))+(r===1?" real":" reais");
   if(cs) t+=" e "+ate999(cs)+(cs===1?" centavo":" centavos"); return t; }
 let CTR_ATU=0; function ctrAtualizar(forca){ if(!forca&&Date.now()-CTR_ATU<5000) return; CTR_ATU=Date.now(); atualizarTabelas("contratos_bpo"); }
-setInterval(()=>{ if(ui.view==="usuarios"||(ui.view==="rede"&&(ehBpo()||masterRede()))) ctrAtualizar(true); },20000);
+
 const CTR_VIVOS=["proposto","aceito","acesso_pedido","ativo","encerramento_pedido","disputa","troca_pedida","troca_disputa"];
 function ctrAtual(){ return (S.ctr||[]).find(c=>CTR_VIVOS.includes(c.status)); }
 function ctrUltimoEncerrado(){ return (S.ctr||[]).filter(c=>c.status==="encerrado").sort((a,b)=>String(b.encerradoEm||"").localeCompare(String(a.encerradoEm||"")))[0]; }
@@ -2015,24 +2029,33 @@ function blocoEncerramento(c,lado){   // lado: "usuario" ou "bpo"
   return "";
 }
 function painelBpoUsuario(){
-  if(!S.tid||plat()) return ""; setTimeout(()=>ctrAtualizar(),150);
-  const c=ctrAtual(); const dono=masterFranq();
-  if(!c&&temBpo()) return `<div class="panel ctr-p"><h2>BPO financeiro<small>${esc(S.tenant.bpoNome||"")}</small></h2><p class="note" style="margin:0">Atribuído pela equipe Fluxxu.</p></div>`;
-  if(!c){ const u=ctrUltimoEncerrado();
-    if(u) return `<div class="panel ctr-p"><div class="ctr-l"><div><h2 style="margin:0">BPO financeiro<small>${esc(u.bpoNome||"")}</small></h2><span class="pill st-aberto" style="margin-top:6px;display:inline-block">Contrato encerrado</span>
-      <p class="note" style="margin:6px 0 0">Encerrado em ${dtHora(u.encerradoEm)}${u.encerradoPorNome?" por "+esc(u.encerradoPorNome):""}. Tudo o que foi lançado continua no sistema.</p></div>
-      <div class="ctr-acoes"><button class="btn sm" data-act="ctr-ver" data-id="${u.id}">Ver contrato</button>${dono?`<button class="btn sm" data-act="ctr-reativar" data-v="${u.bpoUid}">Reativar com ${esc(u.bpoNome||"este BPO")}</button><button class="btn pri" data-act="ctr-contratar">Contratar outro BPO</button>`:""}</div></div></div>`;
-    return dono?`<div class="panel ctr-p"><div class="ctr-l"><div><h2 style="margin:0">BPO financeiro</h2><p class="note" style="margin:4px 0 0">Prefere que um profissional faça a parte financeira por você? Contrate um BPO: ele lança as contas, as vendas e as baixas, e você acompanha tudo.</p></div><button class="btn pri" data-act="ctr-contratar">Contratar BPO</button></div></div>`:""; }
-  const [st,cl]=CTR_ST[c.status]||["",""];
-  const passos=[["Proposta e contrato aceitos por você",c.propostoEm],["BPO aceitou o contrato",c.aceitoEm],["BPO pediu acesso ao sistema",c.acessoPedidoEm],["Você liberou o acesso",c.liberadoEm]];
-  return `<div class="panel ctr-p"><div class="ctr-l"><div><h2 style="margin:0">BPO financeiro<small>${esc(c.bpoNome||"")} · ${brl(c.valor||0)}/mês</small></h2><span class="pill ${cl}" style="margin-top:6px;display:inline-block">${st}</span></div>
-    <div class="ctr-acoes">${c.status==="acesso_pedido"&&dono?`<button class="btn pri" data-act="ctr-liberar" data-id="${c.id}">Liberar acesso ao BPO</button>`:""}
-      <button class="btn sm" data-act="ctr-ver" data-id="${c.id}">Ver contrato</button>
-      ${dono&&["proposto","aceito","acesso_pedido"].includes(c.status)?`<button class="icon-btn" data-act="ctr-cancelar" data-id="${c.id}">Cancelar contratação</button>`:""}
-      </div></div>${dono&&["ativo","encerramento_pedido","disputa","troca_pedida","troca_disputa"].includes(c.status)?`<div class="ctr-enc">${blocoEncerramento(c,"usuario")}</div>`:""}
-    <div class="ctr-passos">${passos.map(([t,q])=>`<div class="${q?"ok":""}"><span>${q?"✓":"○"}</span>${t}${q?`<small>${dtHora(q)}</small>`:""}</div>`).join("")}</div>
-    ${(S.cobT||[]).length?`<div class="cob-cli"><b>Cobranças do serviço</b>${(S.cobT||[]).filter(x=>x.status!=="cancelada").slice(0,6).map(x=>`<div class="cob-cli-l"><span>${x.competencia?x.competencia.split("-").reverse().join("/"):""} · ${fmt(x.valor)} · ${x.status==="emitida"?`<span class="pill st-vence">em aberto · vence ${dBR(x.venc)}</span>`:`<span class="pill st-pago">paga em ${dBR(x.pagaEm)}</span>`}</span><span><button class="icon-btn" data-act="cob-baixar-cli" data-id="${x.id}">Cobrança</button>${x.status!=="emitida"?`<button class="icon-btn" data-act="cob-recibo-cli" data-id="${x.id}">Recibo</button>`:""}</span></div>`).join("")}</div>`:""}
-    ${c.status==="acesso_pedido"&&dono?'<p class="note" style="margin:8px 0 0">Ao liberar, o BPO passa a lançar e editar o sistema, e os usuários daqui passam a acompanhar (só visualizam, exceto Agenda e Chamados).</p>':""}</div>`;
+  if(!S.tid||!S.tenant||(plat()&&!bpoTenant())) return ""; const t=S.tenant; const dono=masterFranq();
+  const regras=`<ul class="bpo-regras"><li><b>O BPO</b> tem acesso total: lança contas e vendas, dá baixa (pago/recebido), cria categorias e exclui.</li><li><b>Os usuários daqui</b> passam a <b>observadores</b>: veem tudo e só <b>cadastram e editam</b> fornecedores, agenda, lojas e usuários. Não fazem lançamentos, não marcam como pago ou recebido, não criam categorias e não excluem nada.</li><li>Ao <b>cancelar o acesso do BPO</b>, os usuários voltam a ter acesso total aos lançamentos.</li></ul>`;
+  if(t.bpoUid) return `<div class="panel bpo-p"><div class="ctr-l"><div><h2 style="margin:0">BPO financeiro<small>${esc(t.bpoNome||"")}</small></h2><span class="pill st-pago" style="margin-top:6px;display:inline-block">Acesso total ativo</span>
+      <p class="note" style="margin:6px 0 0">${t.bpoDesde?`Desde ${dtHora(t.bpoDesde)}${t.bpoPor?" · cadastrado por "+esc(t.bpoPor):""}. `:""}${bpoTenant()?"Você é o BPO deste cliente.":"Converse com o BPO pelo Bate-papo e envie boletos e notas por lá."}</p></div>
+      <div class="ctr-acoes"><button class="btn sm" data-act="nav-chat">Abrir bate-papo</button>${dono?`<button class="btn sm danger-l" data-act="bpo-cancelar">Cancelar acesso do BPO</button>`:""}</div></div>${regras}</div>`;
+  if(!dono) return "";
+  const ant=t.bpoAnterior;
+  return `<div class="panel bpo-p"><div class="ctr-l"><div><h2 style="margin:0">BPO financeiro</h2><p class="note" style="margin:4px 0 0">Quer que um profissional ou escritório cuide do seu financeiro? Cadastre o BPO aqui: ele recebe um login próprio com acesso total.${ant?` <span class="meta">Último BPO: ${esc(ant.nome||"")}${ant.ate?" (até "+dBR(String(ant.ate).slice(0,10))+")":""}.</span>`:""}</p></div>
+    <button class="btn pri" data-act="bpo-cadastrar">Cadastrar BPO</button></div>${regras}</div>`;
+}
+function bpoCadastrarModal(){
+  openModal(`<h2>Cadastrar BPO financeiro</h2><form id="fBp" class="fcol" novalidate>
+    <p class="note" style="margin:0">O BPO entra com o <b>CPF ou CNPJ</b> e a senha. Se ele já atende outro cliente no Fluxxu, basta informar o CPF/CNPJ — o acesso é vinculado ao login que ele já tem.</p>
+    <div class="row"><div class="field"><label for="bpDoc">CPF ou CNPJ (login)</label><input id="bpDoc" inputmode="numeric" placeholder="000.000.000-00"></div>
+      <div class="field"><label for="bpNome">Nome (pessoa ou empresa)</label><input id="bpNome" maxlength="120"></div></div>
+    <div class="row"><div class="field"><label for="bpEmail">E-mail (recuperação de senha)</label><input id="bpEmail" type="email"></div>
+      <div class="field"><label for="bpTel">Telefone</label><input id="bpTel" type="tel" placeholder="(11) 90000-0000"></div></div>
+    <div class="aviso-bpo"><b>Ao confirmar:</b> o BPO passa a ter acesso total e você e os colaboradores passam a <b>observadores</b> — só cadastram e editam fornecedores, agenda, lojas e usuários; não lançam, não dão baixa, não criam categorias e não excluem. Você pode cancelar o acesso do BPO quando quiser.</div>
+    <div class="err" id="bpErr" role="alert"></div>
+    <div class="foot"><div></div><div><button type="button" class="btn" data-close>Cancelar</button><button type="submit" class="btn pri">Cadastrar e dar acesso total</button></div></div></form>`,false,()=>{
+    $("#fBp").addEventListener("submit",async e=>{ e.preventDefault(); const b=e.submitter; const err=$("#bpErr"); err.textContent="";
+      const doc=digitos($("#bpDoc").value); if(doc.length!==11&&doc.length!==14){ err.textContent="Informe o CPF (11 dígitos) ou o CNPJ (14 dígitos) do BPO."; $("#bpDoc").focus(); return; }
+      b.disabled=true; const t0=b.textContent; b.textContent="Cadastrando…";
+      try{ const r=await chamar("bpoCliente",{tid:S.tid,op:"criar",login:doc,nome:$("#bpNome").value.trim(),email:$("#bpEmail").value.trim(),telefone:$("#bpTel").value.trim()});
+        closeModal(); atualizarTabelas("tenants","diario");
+        if(r.vinculado) toast(`BPO ${r.nome} vinculado — ele já pode entrar com o login que tem`); else credenciais(`Acesso do BPO criado — ${r.nome}`,r); }
+      catch(ex){ err.textContent=ex.message||"Não foi possível cadastrar."; b.disabled=false; b.textContent=t0; } }); },"all");
 }
 async function contratarBpoModal(preUid){
   const {data,error}=await FB.sb.rpc("bpos_disponiveis"); if(error){ toast(msgErro(error)); return; }
@@ -2140,6 +2163,7 @@ function painelContratosMaster(){
       <div class="ctr-acoes"><button class="btn sm" data-act="ctr-ver" data-id="${c.id}">Ver contrato</button>${tr?`<button class="btn sm pri" data-act="ctr-troca-master" data-v="1" data-id="${c.id}">Aprovar troca</button><button class="btn sm" data-act="ctr-troca-master" data-v="0" data-id="${c.id}">Manter contrato</button>`:""}<button class="btn sm ${tr?"":"pri"}" data-act="ctr-enc-master" data-id="${c.id}">Encerrar contrato</button></div></div>`; }).join("")}</div>`;
 }
 function painelPerfilBpo(){
+  return ""; // BPO agora é cadastrado pelo próprio cliente (sem vitrine de BPOs)
   if(!ehBpo()) return ""; const c=S.conta||{}; const v=c.valorBpo!=null?+c.valorBpo:20000;
   return `<div class="panel"><h2>Meu serviço de BPO</h2><form id="fBpoP" class="fcol" novalidate>
     <div class="row"><div class="field"><label for="bpV">Valor mensal (R$)</label><input id="bpV" inputmode="decimal" value="${moneyIn(v)}"></div>
@@ -2452,7 +2476,7 @@ function equipForm(x,lojaPre){
     <div class="field"><label for="eqO">Observações</label><input id="eqO" value="${esc(x.obs||"")}" maxlength="300"></div>
     <label class="chkline"><input type="checkbox" id="eqAt" ${x.ativo===false?"":"checked"}> Em uso</label>
     <div class="err" id="eqErr" role="alert"></div>
-    <div class="foot"><div>${!isNew?`<button type="button" class="icon-btn" data-act="equip-del" data-id="${x.id}">Excluir</button>`:""}</div><div><button type="button" class="btn" data-close>Cancelar</button><button type="submit" class="btn pri">Salvar</button></div></div></form>`,false,()=>{
+    <div class="foot"><div>${!isNew&&podeDel()?`<button type="button" class="icon-btn" data-act="equip-del" data-id="${x.id}">Excluir</button>`:""}</div><div><button type="button" class="btn" data-close>Cancelar</button><button type="submit" class="btn pri">Salvar</button></div></div></form>`,false,()=>{
     $("#eqV").addEventListener("change",e=>{ $("#eqRl").textContent=e.target.value==="locacao"?"Locação mensal (R$)":e.target.value==="comodato"?"Valor de referência (R$)":"Valor pago (R$)"; });
     $("#fEq").addEventListener("submit",async ev=>{ ev.preventDefault(); const b=ev.submitter; const v=parseMoney($("#eqR").value||""); const vinc=$("#eqV").value;
       if(!$("#eqL").value){ $("#eqErr").textContent="Escolha a unidade."; return; }
@@ -3322,7 +3346,7 @@ function render(){
   if(S.tid&&!S.tenant&&ui.view!=="rede"){ main.innerHTML=`<div class="empty" style="padding-top:20vh">Abrindo o cliente…</div>`; return; }
   if(ui.cc&&ui.cc!=="matriz"&&ui.cc!=="lojas"&&S.lojas.length&&!lojaBy(ui.cc)) ui.cc="";
   if(S.role==="op"&&(ui.view==="receber"||ui.view==="pagar")) ui.view="painel";
-  const V={painel:vPainel,receber:()=>vContas("receita"),pagar:()=>vContas("despesa"),fluxo:vFluxo,dre:vDre,lancamentos:vLancamentos,cmv:vCmv,fornecedores:vFornecedores,agenda:vAgenda,lojas:vLojas,assinaturas:vAssinaturas,desempenho:vDesempenho,conciliacao:vConciliacao,usuarios:vUsuarios,config:vConfig,rede:vRede,chamados:vChamados,diario:vChamados,envios:vEnvios,enviosrede:vEnviosRede,taxas:vTaxas,painelrede:vPainelRede,chamadosrede:vChamadosRede,planorede:vPlanoRede,equiperede:vEquipeRede,diariorede:vDiarioRede,meucad:vMeuCadastro}[ui.view];
+  const V={painel:vPainel,receber:()=>vContas("receita"),pagar:()=>vContas("despesa"),fluxo:vFluxo,dre:vDre,lancamentos:vLancamentos,cmv:vCmv,fornecedores:vFornecedores,agenda:vAgenda,lojas:vLojas,assinaturas:vAssinaturas,desempenho:vDesempenho,conciliacao:vConciliacao,usuarios:vUsuarios,config:vConfig,rede:vRede,chamados:vChamados,diario:vHistorico,historico:vHistorico,chat:vChat,envios:vEnvios,enviosrede:vEnviosRede,taxas:vTaxas,painelrede:vPainelRede,chamadosrede:vChamadosRede,planorede:vPlanoRede,equiperede:vEquipeRede,diariorede:vDiarioRede,meucad:vMeuCadastro}[ui.view];
   if(!V) ui.view="painel";
   main.innerHTML=(V||vPainel)()+RODAPE_LEGAL;
   if(ui.view==="lojas") bindMatriz();
@@ -3340,7 +3364,7 @@ setInterval(()=>{ const naConversa=ui.view==="chamadosrede"||(ui.view==="chamado
   const v=naConversa?ui.view+":"+(ui.chSel||S.tid):null; if(v&&v!==_chatView) atualizarTabelas("mensagens","chamados","tenants"); _chatView=v; },6000);
 // reserva do tempo real: chamados novos aparecem no menu mesmo fora da tela de chamados
 setInterval(()=>{ if(!document.hidden&&S.me&&(masterRede()||masterFranq())) atualizarTabelas("chamados"); },20000);
-document.addEventListener("keydown",e=>{ const t=e.target; if(t&&t.id==="chatTxt"&&e.key==="Enter"&&!e.shiftKey){ e.preventDefault(); enviarMsg(t.dataset.cid); } });
+document.addEventListener("keydown",e=>{ const t=e.target; if(t&&t.id==="chatTxt"&&e.key==="Enter"&&!e.shiftKey){ e.preventDefault(); if(t.dataset.cid==="bp") enviarBp(); else enviarMsg(t.dataset.cid); } });
 let rT; window.addEventListener("resize",()=>{ clearTimeout(rT); rT=setTimeout(()=>{ if(ui.view==="painel"||ui.view==="fluxo"||ui.view==="painelrede") render(); },150); });
 
 /* ---------- modal ---------- */
@@ -3677,7 +3701,7 @@ function fornForm(f){
       ${fornFieldsHTML("fo",f,false)}
       <p class="note" style="margin:0">Só o nome é obrigatório; CPF/CNPJ é opcional.${lancs.length?` · ${lancs.length} lançamento(s) com este fornecedor.`:""}</p>
       <div class="err" id="foErr" role="alert"></div>
-      <div class="foot"><div>${!isNew&&isAdm()?`<button type="button" class="btn danger" id="foDel">Excluir</button>`:""}</div>
+      <div class="foot"><div>${!isNew&&isAdm()&&podeDel()?`<button type="button" class="btn danger" id="foDel">Excluir</button>`:""}</div>
         <div><button type="button" class="btn" data-close>Cancelar</button><button type="submit" class="btn pri">${isNew?"Salvar fornecedor":"Salvar alterações"}</button></div></div>
     </form>`,true,()=>{
       $("#foDoc").addEventListener("blur",e=>{ e.target.value=fmtDoc(e.target.value); });
@@ -3725,7 +3749,7 @@ function agForm(a,dataDef){
       <div class="field"><label for="aObs">Observações</label><textarea id="aObs" placeholder="Opcional">${esc(a.obs||"")}</textarea></div>
       ${!isNew?`<label class="chkline"><input type="checkbox" id="aDone" ${a.concluido?"checked":""}> Compromisso concluído</label>`:""}
       <div class="err" id="aErr" role="alert"></div>
-      <div class="foot"><div>${!isNew?`<button type="button" class="btn danger" id="aDel">Excluir</button>`:""}</div>
+      <div class="foot"><div>${!isNew&&podeDel()?`<button type="button" class="btn danger" id="aDel">Excluir</button>`:""}</div>
         <div><button type="button" class="btn" data-close>Cancelar</button><button type="submit" class="btn pri">${isNew?"Criar compromisso":"Salvar alterações"}</button></div></div>
     </form>`,false,()=>{
       $("#aMot").addEventListener("change",()=>{ const o=$("#aMot").value==="outro"; $("#aOutroBox").hidden=!o; if(o) $("#aOutro").focus(); });
@@ -3787,7 +3811,7 @@ function lojaForm(x,statusPreset){
       </div>
       ${usos?`<p class="note" style="margin:0">Usada em ${usos} lançamento(s)/compromisso(s) — por isso não pode ser excluída.</p>`:""}
       <div class="err" id="ljErr" role="alert"></div>
-      <div class="foot"><div>${!isNew&&!usos?`<button type="button" class="btn danger" id="ljDel">Excluir</button>`:""}</div>
+      <div class="foot"><div>${!isNew&&!usos&&podeDel()?`<button type="button" class="btn danger" id="ljDel">Excluir</button>`:""}</div>
         <div><button type="button" class="btn" data-close>Cancelar</button><button type="submit" class="btn pri">${isNew?"Cadastrar loja":"Salvar alterações"}</button></div></div>
     </form>`,false,()=>{
       bindAutoLoja(); bindTaxasLoja(isNew?null:x); bindCep();
@@ -4162,7 +4186,7 @@ function reportData(k){
   }
   if(k==="diario"){
     const rows=filtraDiario();
-    return {title:"Diário", sheet:"Diário", land:true, file:`minimart-diario-${pSlug(tNome(S.tenant))}-${HOJE}`, sub:`${tNome(S.tenant)} · ${rows.length} registro(s)`,
+    return {title:"Histórico", sheet:"Histórico", land:true, file:`fluxxu-historico-${pSlug(tNome(S.tenant))}-${HOJE}`, sub:`${tNome(S.tenant)} · ${rows.length} registro(s)`,
       cols:[{h:"Data e hora",w:14},{h:"Quem",w:18},{h:"Perfil",w:14},{h:"Tipo",w:16},{h:"Ação",w:20},{h:"Detalhe",w:60}],
       rows:rows.map(d=>({c:[dtHora(d.quando),d.nome||"",PAPEIS[d.papel]||d.papel||"",CAT_D[d.cat]||"",d.acao||"",d.detalhe||""]}))};
   }
@@ -4483,12 +4507,12 @@ const VIEW_MOD={}; MODS.forEach(m=>VIEW_MOD[m[2]]=m[0]); VIEW_MOD.taxas="config"
 const MODS_COLAB=MODS.filter(m=>m[0]!=="rec"&&m[0]!=="pag");   // contas a pagar/receber: só o master do cliente
 function nivel(mod){
   const p=S.claims.papel;
-  if((mod==="ag"||mod==="forn"||mod==="lojas")&&obsTenant()) return 2;
-  if(p==="master"){ if(!temBpo()) return 2; const pf=(S.tenant&&S.tenant.permFranq)||{}; const m=MODS.find(x=>x[0]===mod); return Math.max(1,Math.min(+pf[mod]||1, m?m[3]:2)); }
+  const cad=OBS_CAD.includes(mod);   // com BPO ativo, os usuários do cliente só cadastram/editam fornecedores, agenda e lojas
+  if(p==="master"){ if(!temBpo()) return 2; return cad?2:1; }
   if(p==="bpo") return bpoTenant()?2:1;
   if(p==="master_rede") return S.liberado?2:1;
   if(p==="observador") return 1;
-  if(p==="colab"){ if(mod==="rec"||mod==="pag") return 0; const u=S.usr.find(x=>x.id===(S.me&&S.me.id)); if(!u||u.ativo===false) return 0; const m=MODS.find(x=>x[0]===mod); return Math.min(+((u.perm||{})[mod])||0, m?m[3]:2); }
+  if(p==="colab"){ if(mod==="rec"||mod==="pag") return 0; const u=S.usr.find(x=>x.id===(S.me&&S.me.id)); if(!u||u.ativo===false) return 0; const m=MODS.find(x=>x[0]===mod); const v=Math.min(+((u.perm||{})[mod])||0, m?m[3]:2); return obsTenant()&&!cad?Math.min(v,1):v; }
   return 0;
 }
 let FB=null, UNSUB=[], UNSUB_REDE=[];
@@ -4497,7 +4521,7 @@ const plat = () => ["master_rede","observador","bpo"].includes(S.claims.papel);
 const ehBpo = () => S.claims.papel==="bpo";
 const temBpo = () => !!(S.tenant&&S.tenant.bpoUid);                              // este cliente tem BPO
 const bpoTenant = () => ehBpo() && !!S.tenant && S.tenant.bpoUid===(S.me&&S.me.id);  // sou o BPO deste cliente
-const podeGerirUsr = () => (gestorFranq()&&!temBpo()) || bpoTenant() || (masterRede()&&S.liberado);
+const podeGerirUsr = () => gestorFranq() || bpoTenant() || (masterRede()&&S.liberado);
 const podeMzFn = () => masterRede() || masterFranq() || bpoTenant();
 const masterRede = () => S.claims.papel==="master_rede";
 const masterFranq = () => S.claims.papel==="master";
@@ -4522,6 +4546,8 @@ const cmvDesde = () => { if(!(S.cfg&&S.cfg.cmvPorCusto)) return null; if(S.cfg.c
 function vocLojaSt(){ const u=voc().uns; if(typeof LOJA_ST!=="undefined"){ LOJA_ST.ativa.plural=u+" ativas"; LOJA_ST.inativa.plural=u+" inativas"; } }
 // com BPO ativo, os usuários do cliente (master e colaboradores) acompanham e têm Agenda, Chamados e lojas do funil livres
 const obsTenant = () => !!S.tenant && !!S.tenant.bpoUid && ["master","colab"].includes(S.claims.papel);
+const OBS_CAD=["ag","forn","lojas"];
+const podeDel = () => !obsTenant();   // com BPO ativo, só o BPO exclui
 const LOJA_FUNIL=["oportunidade","prospeccao","perdida"];
 const lojaFunil = l => LOJA_FUNIL.includes((l&&l.status&&LOJA_ST&&LOJA_ST[l.status])?l.status:((l&&l.ativa===false)?"inativa":"ativa"));
 const podeFunil = () => isAdm() || obsTenant();
@@ -4707,7 +4733,7 @@ function abrirTenant(tid){
   if(nivel("rec")>=1) sub(S.db.collection(COL.ext),s=>{ S.ext=s.docs.map(strip); render(); });
   sub(S.db.collection(COL.manut),s=>{ S.manut=s.docs.map(strip); render(); });
   sub(S.db.collection(COL.usr),s=>{ S.usr=s.docs.map(strip); S.names={}; S.usr.forEach(u=>S.names[u.id]=u.nome||u.email||""); if(S.me) S.names[S.me.id]=S.names[S.me.id]||S.me.name; render(); });
-  if(gestorFranq()||plat()||(S.tenant&&S.tenant.bpoUid)){
+  if(gestorFranq()||plat()||S.claims.papel==="colab"){   // colaborador: só recebe chamados e histórico quando o cliente tem BPO (regras do banco)
     if(masterFranq()) sub(S.db.collection("assinatura_cob").orderBy("emitidaEm","desc").limit(36),s=>{ const novo=s.docs.map(strip); const sig=JSON.stringify(novo); if(sig===S._assSigT) return; S._assSigT=sig; S.assT=novo; render(); });
     if(masterFranq()) sub(S.db.collection("conversas_bpo").orderBy("ultimaEm","desc").limit(50),s=>{ const novo=s.docs.map(strip); const sig=JSON.stringify(novo); if(sig===S._convSigT) return; S._convSigT=sig; S.convT=novo; render(); });
     if(masterFranq()) sub(S.db.collection("cobrancas_bpo").orderBy("emitidaEm","desc").limit(60),s=>{ const novo=s.docs.map(strip); const sig=JSON.stringify(novo); if(sig===S._cobSigT) return; S._cobSigT=sig; S.cobT=novo; render(); });
@@ -4715,8 +4741,9 @@ function abrirTenant(tid){
     sub(S.db.collection("envios").orderBy("enviadoEm","desc").limit(500),s=>{ const novo=s.docs.map(strip); const sig=JSON.stringify(novo); if(sig===S._envSigT) return; S._envSigT=sig; S.envios=novo; render(); });
     sub(S.db.collection("chamados").orderBy("abertoEm","desc").limit(300),s=>{ const novo=s.docs.map(strip); const sig=JSON.stringify(novo); if(sig===S._chSigT) return; S._chSigT=sig; S.cham=novo; render(); });
     sub(S.db.collection("mensagens").orderBy("quando","desc").limit(1500),s=>{ const novo=s.docs.map(strip).reverse(); const mudou=novo.length!==S.msgs.length||(novo.length&&novo[novo.length-1].id!==S.msgs[S.msgs.length-1].id); S.msgs=novo; if(mudou&&ui.view==="chamados") render(); });
-    sub(S.db.collection("diario").orderBy("quando","desc").limit(500),s=>{ S.diario=s.docs.map(strip); if(ui.view==="diario") render(); });
+    sub(S.db.collection("diario").orderBy("quando","desc").limit(1000),s=>{ S.diario=s.docs.map(strip); if(ui.view==="historico"||ui.view==="diario") render(); });
   }
+  if(!plat()||ehBpo()) sub(S.db.collection("chat_msgs").orderBy("em","desc").limit(400),s=>{ const novo=s.docs.map(strip).reverse(); const sig=novo.length+":"+(novo.length?novo[novo.length-1].id:""); if(sig===S._chatSig) return; S._chatSig=sig; S.bpMsgs=novo; if(ui.view==="chat") render(); else renderNav(); });
   computeRole(); render();
 }
 function computeRole(){
@@ -4733,7 +4760,7 @@ function setConn(){
   const t=$("#connTxt"), dot=$("#connDot"); if(!t) return;
   dot.className="dot "+(S.me?"on":"");
   const th=S.me ? `<b>${esc(S.me.name)}</b><br>${esc(PAPEIS[S.claims.papel]||"")}` : ""; if(t.dataset.h!==th){ t.innerHTML=th; t.dataset.h=th; }
-  const mb=$("#meBox"); if(mb){ const h=S.me?`<button class="lnk" data-act="trocar-senha">Trocar senha</button><button class="lnk" data-act="sair">Sair</button><div id="versaoApp" class="versao-app">versão 97 · 01/12/2026</div>`:""; if(mb.dataset.h!==h){ mb.innerHTML=h; mb.dataset.h=h; } }
+  const mb=$("#meBox"); if(mb){ const h=S.me?`<button class="lnk" data-act="trocar-senha">Trocar senha</button><button class="lnk" data-act="sair">Sair</button><div id="versaoApp" class="versao-app">versão 98 · 11/12/2026</div>`:""; if(mb.dataset.h!==h){ mb.innerHTML=h; mb.dataset.h=h; } }
   const tb=$("#tenantBox");
   if(tb){ if(plat()){ const ts=[...S.tenants].sort((a,b)=>tNome(a).localeCompare(tNome(b)));
       const html=S.tid?`<span class="tb-l">Você está no cliente</span><select id="tenSel" aria-label="Trocar de cliente">${ts.map(t=>opt(t.id,tNome(t),S.tid)).join("")}</select><button class="btn sm tb-back" data-act="voltar-rede">← Voltar à área master</button>`:`<span class="tb-l">Área master</span><span class="tb-sub">${esc(PAPEIS[S.claims.papel])}</span>`;
@@ -4853,16 +4880,16 @@ function vRede(){
      <td>${esc(m.telefone||"")}${m.telefone2?`<div class="meta">${esc(m.telefone2)}</div>`:""}<div class="meta">${esc(m.email||"")}</div></td>
      <td class="r num">${+t.nLojasAtivas||0}<span class="note">/${+t.nLojas||0}</span><div class="meta">${fmt(planoCliente(+t.nLojasAtivas||0,t).mensal)}/mês</div></td>
      <td>${ua?`<div>${dtHora(t.ultimoAcesso)}</div><div class="meta ${dias>=30?"neg":""}">${dias===0?"hoje":dias===1?"ontem":`há ${dias} dias`}</div>`:'<span class="note">nunca acessou</span>'}</td>
-     ${masterRede()?`<td>${celulaBpo(t)}</td>`:""}
+     ${masterRede()?`<td>${t.bpoUid?`<b>${esc(t.bpoNome||"")}</b><div class="meta">cadastrado pelo cliente</div>`:'<span class="note">—</span>'}</td>`:""}
      <td>${t.ativo===false?'<span class="pill st-vencido">Suspenso</span>':'<span class="pill st-pago">Ativo</span>'}${lib?`<div class="meta">edição liberada até ${dtHora(am.ate)}</div>`:""}${pend(t.id)?`<div class="meta" style="color:var(--warn);font-weight:600">${pend(t.id)} chamado(s) pendente(s)</div>`:""}</td>
      <td class="r" style="white-space:nowrap">${ehBpo()?`<button class="btn sm pri" data-act="entrar-tenant" data-id="${t.id}" title="Entrar no sistema do cliente para lançar e editar">Entrar</button>`:`<button class="btn sm" data-act="abrir-aba" data-id="${t.id}" title="Abre a página do cliente em outra aba, só para leitura">Abrir ↗</button>`}${masterRede()?` <button class="icon-btn" data-act="franq-ativo" data-id="${t.id}" data-v="${t.ativo===false?1:0}">${t.ativo===false?"Reativar":"Suspender"}</button>`:""}</td></tr>`; }).join(""):`<tr><td colspan="9" class="empty">${ts.length?"Nenhum cliente encontrado.":"Nenhum cliente cadastrado ainda."}</td></tr>`}
    </tbody></table></div>
    <p class="note" style="margin:10px 0 0">Suspender bloqueia o login de todos os usuários daquele cliente, sem apagar nenhum dado. "Último acesso" considera logins da equipe do cliente.</p>`;
-  return __h.replace(/(<\/div><\/div>)/,"$1"+painelConversasBpo()+painelContratosBpo())+painelCobrancas();
+  return __h;
 }
 function vEquipeRede(){
   const eq=[...S.redeEquipe].sort((a,b)=>(a.papel||"").localeCompare(b.papel||"")||(a.nome||"").localeCompare(b.nome||""));
-  return header("Equipe da rede","Acessos da equipe Fluxxu: masters da rede, observadores e BPO financeiro. Clique em Editar para mudar dados ou perfil de um membro.",`<button class="btn" data-act="nova-conta-rede" data-papel="bpo">+ BPO financeiro</button><button class="btn" data-act="nova-conta-rede" data-papel="observador">+ Observador</button><button class="btn pri" data-act="nova-conta-rede" data-papel="master_rede">+ Master da rede</button>`)
+  return header("Equipe da rede","Acessos da equipe Fluxxu: masters da rede, observadores e BPO financeiro. Clique em Editar para mudar dados ou perfil de um membro.",`<button class="btn" data-act="nova-conta-rede" data-papel="observador">+ Observador</button><button class="btn pri" data-act="nova-conta-rede" data-papel="master_rede">+ Master da rede</button>`)
    + `<div class="tbl-wrap"><table><thead><tr><th>Nome</th><th>Login</th><th>E-mail de recuperação</th><th>Perfil</th><th>Situação</th><th></th></tr></thead><tbody>
    ${eq.map(c=>`<tr><td><div class="desc">${esc(c.nome||"")}${c.id===S.me.id?' <span class="note">(você)</span>':""}</div>${c.empresa?`<div class="meta">${esc(c.empresa)}</div>`:""}</td><td class="num">${esc(c.login?fmtDoc(c.login):"—")}</td><td>${esc(c.email||"")}</td>
      <td><span class="pill ${c.papel==="master_rede"?"st-pago":"st-info"}">${esc(PAPEIS[c.papel]||c.papel)}</span></td><td>${c.ativo===false?'<span class="pill st-vencido">desativado</span>':'<span class="note">ativo</span>'}</td>
@@ -5068,16 +5095,16 @@ function bannerAcesso(){
     : `<div class="banner ro-banner">Você está em modo leitura (pode editar só os dados da empresa, em Lojas). O acesso de edição é liberado pelo cliente dentro de um chamado.</div>`;
   const ped=S.cham.find(c=>c.status==="atendimento"&&c.acesso&&c.acesso.status==="pedido");
   if(masterFranq()&&ped) return `<div class="banner lib-banner">A equipe Fluxxu pediu acesso ao seu sistema no chamado #${esc(ped.numero)} (${esc(ped.assunto||"")}). <button class="btn sm pri" data-act="ver-ch" data-id="${ped.id}">Ver e responder</button></div>`;
-  if(bpoTenant()) return `<div class="banner info">Você é o <b>BPO financeiro</b> deste cliente: pode lançar e editar tudo. O cliente ${S.tenant.permFranq&&Object.values(S.tenant.permFranq).some(v=>+v===2)?"edita só o que você liberou":"só visualiza"} (Usuários → Acesso do cliente).</div>`;
-  if(masterFranq()&&temBpo()&&!lib) return `<div class="banner info">A gestão financeira das suas lojas é feita pelo <b>BPO ${esc(S.tenant.bpoNome||"")}</b>. Envie a ele as contas a pagar e as informações das lojas (como taxas da maquininha); você acompanha tudo por aqui.</div>`;
+  if(bpoTenant()) return `<div class="banner info">Você é o <b>BPO financeiro</b> deste cliente: acesso total para lançar, dar baixa, criar categorias e excluir. Os usuários do cliente acompanham como observadores. Fale com eles pelo <b>Bate-papo</b>.</div>`;
+  if(obsTenant()&&!lib) return `<div class="banner info">O financeiro é feito pelo <b>BPO ${esc(S.tenant.bpoNome||"")}</b>. Você acompanha tudo e pode cadastrar e editar fornecedores, agenda, lojas${masterFranq()?" e usuários":""}. Envie boletos e notas ao BPO pelo <b>Bate-papo</b>.</div>`;
   if(gestorFranq()&&lib) return `<div class="banner info">A equipe Fluxxu está com <b>acesso de edição</b> ao seu sistema pelo chamado #${esc(am.numero||"")}. O acesso termina quando você encerrar o chamado. ${masterFranq()&&am.chamadoId?`<button class="btn sm" data-act="ch-revogar" data-id="${esc(am.chamadoId)}">Encerrar acesso agora</button>`:""}</div>`;
   return "";
 }
 function vChamados(){
-  const aba=ui.chTab==="diario"?"diario":"conversa";
+  const aba="conversa";
   const franq=!plat(); const lista=S.cham||[]; const c=ui.chSel&&lista.find(x=>x.id===ui.chSel);
   const abas=`<div class="seg ch-abas" role="tablist"><button role="tab" data-act="ch-aba" data-v="conversa" aria-pressed="${aba==="conversa"}">Chamados</button><button role="tab" data-act="ch-aba" data-v="diario" aria-pressed="${aba==="diario"}">Histórico</button></div>`;
-  const topo=header("Chamados", franq?"Precisa de ajuda da equipe Fluxxu? Abra um chamado. Quando ela aceitar, vocês conversam por aqui; ao final, encerre e avalie o atendimento.":"Chamados deste cliente.", (franq&&(masterFranq()||obsTenant()))||S.claims.papel==="observador"?`<button class="btn pri" data-act="ch-novo">+ Abrir chamado</button>`:"")+(aba==="diario"?banners():"")+abas;
+  const topo=header("Chamados", franq?"Precisa de ajuda da equipe Fluxxu? Abra um chamado. Quando ela aceitar, vocês conversam por aqui; ao final, encerre e avalie o atendimento.":"Chamados deste cliente.", (franq&&(masterFranq()||obsTenant()))||S.claims.papel==="observador"?`<button class="btn pri" data-act="ch-novo">+ Abrir chamado</button>`:"")+(aba==="diario"?banners():"");
   if(aba==="diario") return topo+diarioHTML();
   if(!franq&&c) vigiarMsgsRede(S.tid);
   return topo+`<div class="chat-wrap"><div class="chat-lista">${chLista(lista,franq?"franq":"rede")}</div><div class="chat-pane">${chPane(c,franq?"franq":"rede")}</div></div>`;
@@ -5153,18 +5180,66 @@ async function encerrarAcesso(){
   catch(ex){ toast("Não foi possível encerrar: "+(ex.message||"")); }
 }
 /* ---------- diário ---------- */
-const CAT_D={acesso:"Acessos",chamado:"Chamados e autorizações",alteracao:"Alterações da equipe Fluxxu",usuario:"Usuários",matriz:"Matriz"};
-function filtraDiario(){ const f=ui.dg||{}; const q=normTxt(f.q||""); return S.diario.filter(d=>(!f.cat||d.cat===f.cat)&&(!q||normTxt([d.acao,d.detalhe,d.nome].join(" ")).includes(q))); }
-function vDiario(){
-  const f=ui.dg=ui.dg||{cat:"",q:""}; const rows=filtraDiario();
-  return header("Diário","Registro permanente de acessos, solicitações, autorizações e alterações: quem, quando e o quê. Nenhum registro pode ser editado ou apagado.",`<button class="btn" data-act="rel-xlsx" data-k="diario">${DL_ICON}Baixar planilha</button>`)
-   + banners()
-   + `<div class="toolbar"><select id="dgCat" aria-label="Tipo">${opt("","Todos os registros",f.cat)}${Object.entries(CAT_D).map(([k,v])=>opt(k,v,f.cat)).join("")}</select>
-     <input type="search" id="dgQ" placeholder="Buscar ação, pessoa ou detalhe" value="${esc(f.q)}" style="min-width:260px"><span class="note">${rows.length} registro(s) · mostra os 500 mais recentes</span></div>
-   <div class="tbl-wrap"><table class="diario"><thead><tr><th>Data e hora</th><th>Quem</th><th>Ação</th><th>Detalhe</th></tr></thead><tbody>
-   ${rows.length?rows.map(d=>`<tr><td class="num" style="white-space:nowrap">${dtHora(d.quando)}</td><td><div>${esc(d.nome||"")}</div><div class="meta">${esc(PAPEIS[d.papel]||d.papel||"")}</div></td><td><span class="tag dg-${esc(d.cat||"acesso")}">${esc(d.acao||"")}</span></td><td>${esc(d.detalhe||"")}</td></tr>`).join(""):`<tr><td colspan="4" class="empty">Nenhum registro.</td></tr>`}
-   </tbody></table></div>`;
+const CAT_D={registro:"Cadastros, lançamentos e baixas",lancamento:"Importações e lotes",usuario:"Usuários e BPO",acesso:"Acessos",chamado:"Chamados e autorizações",alteracao:"Alterações da equipe Fluxxu",matriz:"Matriz",consulta:"Consultas"};
+const diaLocal = q => { const d=new Date(q); return isNaN(d)?String(q||"").slice(0,10):d.toLocaleDateString("sv-SE"); };
+function filtraDiario(){ const f=ui.dg||{}; const q=normTxt(f.q||"");
+  return S.diario.filter(d=>(!f.cat||d.cat===f.cat)&&(!f.quem||d.nome===f.quem)&&(!f.ini||diaLocal(d.quando)>=f.ini)&&(!f.fim||diaLocal(d.quando)<=f.fim)&&(!q||normTxt([d.acao,d.detalhe,d.nome].join(" ")).includes(q))); }
+function fraseDiario(d){
+  const quem=`<b>${esc(d.nome||"Sistema")}</b>${d.papel==="bpo"?' <span class="tag dg-bpo">BPO</span>':""}`;
+  const quando=` <span class="dg-em">em ${dtHora(d.quando).replace(" "," às ")}</span>`;
+  if(d.cat==="registro"){ const ac=String(d.acao||""); return `${quem} ${esc(ac.charAt(0).toLowerCase()+ac.slice(1))} ${esc(d.detalhe||"")}${quando}`; }
+  return `${quem} — ${esc(d.acao||"")}${d.detalhe?`: ${esc(d.detalhe)}`:""}${quando}`;
 }
+function vHistorico(){
+  const f=ui.dg=ui.dg||{cat:"",q:""}; const rows=filtraDiario();
+  const pessoas=[...new Set(S.diario.map(d=>d.nome).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+  return header("Histórico","Tudo o que foi feito neste cliente: quem criou, editou, excluiu ou deu baixa, e quando. É gravado automaticamente e nenhum registro pode ser editado ou apagado.",`<button class="btn" data-act="rel-xlsx" data-k="diario">${DL_ICON}Baixar planilha</button>`)
+   + banners()
+   + `<div class="toolbar dg-bar"><select id="dgCat" aria-label="Tipo">${opt("","Todos os tipos",f.cat)}${Object.entries(CAT_D).map(([k,v])=>opt(k,v,f.cat)).join("")}</select>
+     <select id="dgQuem" aria-label="Pessoa">${opt("","Todas as pessoas",f.quem||"")}${pessoas.map(n=>opt(n,n,f.quem||"")).join("")}</select>
+     <label class="dg-per">de <input type="date" id="dgIni" value="${esc(f.ini||"")}"></label><label class="dg-per">até <input type="date" id="dgFim" value="${esc(f.fim||"")}"></label>
+     <input type="search" id="dgQ" placeholder="Buscar fornecedor, conta, pessoa…" value="${esc(f.q||"")}" style="min-width:220px"><span class="note">${rows.length} registro(s) · mostra os 1.000 mais recentes</span></div>
+   <div class="dg-lista">${rows.length?rows.map(d=>`<div class="dg-l"><span class="dg-ic dg-${esc(d.cat||"acesso")}" aria-hidden="true">${({Criou:"+",Editou:"✎",Excluiu:"×","Excluiu em lote":"×","Criou em lote":"+","Marcou como pago":"✓","Marcou como recebido":"✓","Desfez a baixa de":"↺"})[d.acao]||"•"}</span><div class="dg-t">${fraseDiario(d)}</div><span class="tag dg-${esc(d.cat||"acesso")}">${esc(CAT_D[d.cat]||d.cat||"")}</span></div>`).join(""):`<div class="empty">Nenhum registro${f.cat||f.q||f.quem||f.ini||f.fim?" com esses filtros":""}.</div>`}</div>`;
+}
+const vDiario=vHistorico;
+
+/* ---------- bate-papo interno do cliente (usuários + BPO) ---------- */
+let BP_PEND=[], bpBusy=false; S.bpMsgs=[];
+const bpLidoKey = () => "fx_chat_"+((S.me&&S.me.id)||"")+"_"+(S.tid||"");
+function bpLido(){ let v=""; try{ v=localStorage.getItem(bpLidoKey())||""; }catch(e){} return v>(S._bpLido||"")?v:(S._bpLido||""); }
+function bpMarcarLido(){ const ms=S.bpMsgs||[]; const ult=ms.length?ms[ms.length-1].em:""; if(!ult||ult<=bpLido()) return; S._bpLido=ult; try{ localStorage.setItem(bpLidoKey(),ult); }catch(e){} renderNav(); }
+const chatNaoLidas = () => { if(ui.view==="chat"||!S.tid) return 0; const l=bpLido(), me=S.me&&S.me.id; return (S.bpMsgs||[]).filter(m=>m.por!==me&&(m.em||"")>l).length; };
+function vChat(){
+  setTimeout(bpMarcarLido,150);
+  const me=S.me&&S.me.id, t=S.tenant||{}, ms=S.bpMsgs||[];
+  const part=[...(S.usr||[]).filter(u=>u.ativo!==false).map(u=>u.nome||"").filter(Boolean)]; if(t.bpoUid) part.push((t.bpoNome||"BPO")+" (BPO)");
+  const hoje=new Date().toLocaleDateString("pt-BR"), ontem=new Date(Date.now()-864e5).toLocaleDateString("pt-BR"); let dia="";
+  const bolha=m=>{ const dt=new Date(m.em||Date.now()); const dk=dt.toLocaleDateString("pt-BR"); let sep="";
+    if(dk!==dia){ dia=dk; sep=`<div class="msg-sis"><span>${dk===hoje?"Hoje":dk===ontem?"Ontem":dk}</span></div>`; }
+    const meu=m.por===me; const arqs=(m.arquivos||[]).map(a=>`<button type="button" class="bp-arq" data-act="bp-baixar" data-id="${esc(a.id)}" title="Baixar ${esc(a.nome||"")}">📎 <span>${esc(a.nome||"arquivo")}</span> <small>${tamTxt(a.tamanho||0)}</small></button>`).join("");
+    return sep+`<div class="msg ${meu?"meu":""}"><div class="msg-b"><div class="msg-a">${esc(m.porNome||"")} <span>· ${esc(PAPEIS[m.papel]||"")}</span></div>${m.texto?`<div class="msg-t">${esc(m.texto).replace(/\n/g,"<br>")}</div>`:""}${arqs?`<div class="bp-arqs">${arqs}</div>`:""}<small>${dt.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}</small></div></div>`; };
+  const draft=(ui.chatDraft||{}).bp||"";
+  return header("Bate-papo",`Conversa interna de <b>${esc(tNome(t))}</b> — ${esc(part.join(", ")||"usuários do cliente")}. Envie mensagens, boletos, notas e comprovantes (até 5 MB cada). As mensagens ficam guardadas e não podem ser apagadas.`)
+   + `<div class="chat bp-chat"><div class="chat-msgs" id="chatMsgs">${ms.length?ms.map(bolha).join(""):'<div class="empty">Nenhuma mensagem ainda. Comece a conversa!</div>'}</div>
+     ${BP_PEND.length?`<div class="bp-pend">${BP_PEND.map((f,i)=>`<span class="bp-chip">📎 ${esc(f.name)} <small>${tamTxt(f.size)}</small><button type="button" data-act="bp-tirar" data-i="${i}" aria-label="Tirar ${esc(f.name)}">×</button></span>`).join("")}</div>`:""}
+     <div class="chat-in"><button type="button" class="btn bp-clip" data-act="bp-anexar" title="Anexar boleto, nota ou documento (até 5 MB)" aria-label="Anexar arquivo">📎</button><input type="file" id="bpFile" multiple hidden accept="${ANX_ACEITA}">
+       <textarea id="chatTxt" data-cid="bp" rows="2" placeholder="Escreva sua mensagem… (Enter envia, Shift+Enter quebra a linha)">${esc(draft)}</textarea><button class="btn pri" id="bpSend" data-act="bp-enviar">Enviar</button></div></div>`;
+}
+async function enviarBp(){
+  if(bpBusy) return; const el=$("#chatTxt"); const txt=((el&&el.value)||"").trim(); if(!txt&&!BP_PEND.length) return;
+  bpBusy=true; const b=$("#bpSend"); if(b){ b.disabled=true; b.textContent=BP_PEND.length?"Enviando arquivos…":"Enviando…"; }
+  try{ const arqs=[];
+    for(const f of BP_PEND){ const id="ca_"+rid()+rid(); const meta={nome:f.name,tipo:f.type||"",tamanho:f.size};
+      const {error}=await FB.sb.from("chat_arquivos").insert({id,tid:S.tid,data:meta,conteudo:await lerB64(f)}); if(error) throw error; arqs.push({id,...meta}); }
+    const {error}=await FB.sb.from("chat_msgs").insert({tid:S.tid,data:{texto:txt,arquivos:arqs}}); if(error) throw error;
+    BP_PEND=[]; ui.chatDraft=ui.chatDraft||{}; ui.chatDraft.bp=""; if(el) el.value=""; atualizarTabelas("chat_msgs"); }
+  catch(e){ toast("Não foi possível enviar: "+msgErro(e)); }
+  finally{ bpBusy=false; if(ui.view==="chat") render(); }
+}
+document.addEventListener("change",e=>{ const t=e.target; if(!t||t.id!=="bpFile") return;
+  const fs=[...(t.files||[])]; t.value=""; const er=validarAnexos(fs); if(er){ toast(er); return; }
+  if(BP_PEND.length+fs.length>5){ toast("Envie no máximo 5 arquivos por mensagem."); return; }
+  BP_PEND=[...BP_PEND,...fs]; render(); setTimeout(()=>{ const x=$("#chatTxt"); if(x) x.focus(); },0); });
 
 /* ---------- importar planilha (meses anteriores) ---------- */
 const MES_ABR=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
@@ -5462,7 +5537,7 @@ function vUsuarios(){
   const us=[...S.usr].sort((a,b)=>(a.perfil==="master"?0:1)-(b.perfil==="master"?0:1)||(a.nome||"").localeCompare(b.nome||""));
   const PL=planoCliente(), nC=colabsAtivos(), cheio=PL.lim!=null&&nC>=PL.lim;
   return header("Usuários","Colaboradores deste cliente. Cada um entra com o próprio CPF e senha, e só vê as telas que o master liberar.",g&&!cheio?`<button class="btn pri" data-act="novo-usuario">+ Novo colaborador</button>`:"")
-   + banners() + painelConversasCliente() + `<div class="plano-faixa ${cheio?"cheio":""}"><span>Assinatura Fluxxu <b>${PL.plano}</b> · ${Math.max(1,PL.lojas)} ${voc().un.toLowerCase()}(s) ativa(s) × ${fmt(PL.valorLoja)} = <b>${fmt(PL.mensal)}/mês</b>${PL.plano==="anual"?` (anual: ${fmt(PL.valor)})`:""} · vence todo dia ${PL.dia}${S.tenant&&S.tenant.assinatura&&S.tenant.assinatura.trialAte>=HOJE?` · <b>teste grátis até ${dBR(S.tenant.assinatura.trialAte)}</b>`:""} · <b>${nC}</b> colaborador(es)${PL.lim!=null?` de ${PL.lim}`:""}</span>${cheio?'<span>Limite de colaboradores combinado com a equipe Fluxxu atingido.</span>':""}</div>` + painelBpoUsuario()
+   + banners() + `<div class="plano-faixa ${cheio?"cheio":""}"><span>Assinatura Fluxxu <b>${PL.plano}</b> · ${Math.max(1,PL.lojas)} ${voc().un.toLowerCase()}(s) ativa(s) × ${fmt(PL.valorLoja)} = <b>${fmt(PL.mensal)}/mês</b>${PL.plano==="anual"?` (anual: ${fmt(PL.valor)})`:""} · vence todo dia ${PL.dia}${S.tenant&&S.tenant.assinatura&&S.tenant.assinatura.trialAte>=HOJE?` · <b>teste grátis até ${dBR(S.tenant.assinatura.trialAte)}</b>`:""} · <b>${nC}</b> colaborador(es)${PL.lim!=null?` de ${PL.lim}`:""}</span>${cheio?'<span>Limite de colaboradores combinado com a equipe Fluxxu atingido.</span>':""}</div>` + painelBpoUsuario()
    + `<div class="tbl-wrap"><table class="usr-tab"><thead><tr><th>Nome</th><th>Login (CPF/CNPJ)</th><th>Contato</th><th>Aniversário</th><th>Acessos</th><th>Situação</th><th></th></tr></thead><tbody>
      ${us.map(u=>{ const eu=u.id===S.me.id; return `<tr>
        <td><div class="desc">${esc(u.nome||"")}${eu?' <span class="note">(você)</span>':""}</div><div class="meta">${esc(PAPEIS[u.perfil]||u.perfil||"")}</div></td>
@@ -5473,13 +5548,7 @@ function vUsuarios(){
        <td>${u.ativo===false?'<span class="pill st-vencido">Bloqueado</span>':'<span class="pill st-pago">Ativo</span>'}</td>
        <td class="r" style="white-space:nowrap">${g&&u.perfil==="colab"?`<button class="btn sm" data-act="edit-colab" data-id="${esc(u.id)}">Editar</button> <button class="icon-btn" data-act="usr-senha" data-id="${esc(u.id)}">Senha</button>`:eu?`<button class="icon-btn" data-act="trocar-senha">Trocar minha senha</button>`:""}</td></tr>`; }).join("")||`<tr><td colspan="7" class="empty">Nenhum usuário.</td></tr>`}
    </tbody></table></div>
-   ${temBpo()?(()=>{ const pf=(S.tenant&&S.tenant.permFranq)||{}; const pode=bpoTenant()||masterRede();
-      return `<div class="panel" style="margin-top:16px"><h2>Acesso do cliente<small>gestão financeira pelo BPO ${esc(S.tenant.bpoNome||"")}</small></h2>
-        <p class="note" style="margin:0 0 10px">${pode?"Defina o que o cliente pode editar. Por padrão ele só visualiza as próprias lojas.":"Definido pelo BPO financeiro responsável."}</p>
-        <div class="perm-grid" id="pfGrid"><div class="pg-h"><span>Tela</span><span>Só leitura</span><span>Pode editar</span></div>
-        ${MODS.map(([k,n,,mx])=>{ const v=Math.max(1,Math.min(+pf[k]||1,mx)); return `<div class="pg-r pg-r2"><span>${esc(n)}</span><label><input type="radio" name="pf_${k}" value="1" ${v===1?"checked":""} ${pode?"":"disabled"}></label>${mx<2?'<span class="pg-na">—</span>':`<label><input type="radio" name="pf_${k}" value="2" ${v===2?"checked":""} ${pode?"":"disabled"}></label>`}</div>`; }).join("")}</div>
-        ${pode?`<button class="btn pri" data-act="pf-salvar" style="margin-top:10px">Salvar acesso do cliente</button>`:""}</div>`; })():""}
-   <p class="note" style="margin:10px 0 0">O login do master é o CNPJ da matriz. Colaboradores entram com o CPF. As mudanças de acesso valem na hora. <b>Contas a pagar, Contas a receber, Chamados, Diário e Usuários são exclusivos do master.</b></p>`;
+   <p class="note" style="margin:10px 0 0">O login do master é o CNPJ da matriz. Colaboradores entram com o CPF. As mudanças de acesso valem na hora. <b>Contas a pagar, Contas a receber, Chamados, Histórico e Usuários são exclusivos do master.</b> O bate-papo é de todos os usuários (e do BPO, se houver).</p>`;
 }
 function permGrid(p){
   return `<div class="pg-atalhos pg-top"><span class="flabel">Tipo de acesso</span><button type="button" class="btn sm" data-pm="2">Acesso total</button><button type="button" class="btn sm" data-pm="1">Observador (só vê)</button><button type="button" class="btn sm" data-pm="0">Sem acesso</button><span class="note">ou personalize tela a tela abaixo</span></div>
@@ -5758,6 +5827,13 @@ document.addEventListener("click",async e=>{
   if(act==="anl-modo"){ ui.anl=ui.anl||{}; ui.anl[a.dataset.k]=a.dataset.v; render(); return; }
   if(act==="ver-chamados"){ ui.view="chamados"; ui.chTab="chamados"; render(); return; }
   if(act==="ch-aba"){ ui.chTab=a.dataset.v; render(); return; }
+  if(act==="bpo-cadastrar"&&masterFranq()){ bpoCadastrarModal(); return; }
+  if(act==="bpo-cancelar"&&masterFranq()){ confirmBtn(a,"Confirmar: cancelar o acesso do BPO",async()=>{ try{ await chamar("bpoCliente",{tid:S.tid,op:"cancelar"}); atualizarTabelas("tenants","diario"); toast("Acesso do BPO cancelado — vocês voltam a ter acesso total aos lançamentos"); }catch(ex){ toast(ex.message||"Não foi possível cancelar."); } }); return; }
+  if(act==="nav-chat"){ ui.view="chat"; render(); return; }
+  if(act==="bp-anexar"){ const fi=$("#bpFile"); if(fi) fi.click(); return; }
+  if(act==="bp-enviar"){ enviarBp(); return; }
+  if(act==="bp-tirar"){ BP_PEND.splice(+a.dataset.i,1); render(); return; }
+  if(act==="bp-baixar"){ baixarAnexo(a.dataset.id,a,"chat_arquivos"); return; }
   if(act==="novo-chamado-fr"&&masterFranq()){ novoChamadoFrModal(); return; }
   if(act==="ch-aceitar"&&masterRede()){ const c=S.cham.concat(S.chatCham||[]).find(x=>x.id===id); if(c) aceitarModal(c); return; }
   if(act==="ch-recusar"&&masterRede()){ const c=S.cham.concat(S.chatCham||[]).find(x=>x.id===id); if(c) responderChamado(c,"recusado"); return; }
@@ -5848,6 +5924,7 @@ document.addEventListener("change",e=>{
     if(t.classList.contains("emp-sel")&&reg&&!regsDaEmpresa(emp).includes(reg)) reg="";
     FB.sb.rpc("franq_definir_empresa",{p_tid:tid,p_empresa:emp||null,p_regional:reg||null}).then(({error})=>{ if(error){ toast(msgErro(error)); return; } atualizarTabelas("tenants"); toast("Empresa / regional atualizada"); }); return; }
   if(t.id==="dgCat"){ ui.dg=ui.dg||{}; ui.dg.cat=t.value; render(); return; }
+  if(t.id==="dgQuem"||t.id==="dgIni"||t.id==="dgFim"){ ui.dg=ui.dg||{}; ui.dg[{dgQuem:"quem",dgIni:"ini",dgFim:"fim"}[t.id]]=t.value; render(); return; }
   if(t.dataset&&t.dataset.vlanc){ if(S.role==="ro"){ toast("Somente leitura."); render(); return; } const l=S.lanc.find(x=>x.id===t.dataset.vlanc); const v=parseMoney(t.value); if(!l||!t.value.trim()) return; if(!(v>0)){ toast("Valor inválido — use números, ex.: 1.250,00"); return; } save("lanc",l.id,{...l,valor:v,valorPendente:false,atualizado:new Date().toISOString()}).then(()=>toast(`Valor de ${mlabel(compOf(l))} salvo: ${fmt(v)}`)).catch(()=>{}); return; }
   if($("#modalRoot").contains(t)||t.closest("#fMz")) return;
   if(t.id==="ccSel"){ ui.cc=t.value; saveUi(); render(); return; }
