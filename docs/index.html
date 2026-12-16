@@ -2268,14 +2268,14 @@ async function docCobranca(c,tipo){
   const bloco=(tit,linhas)=>{ doc.setFont("helvetica","bold"); doc.setFontSize(9); doc.setTextColor(0,140,75); doc.text(T(tit),M,y); y+=5; doc.setTextColor(30,30,30); doc.setFont("helvetica","normal"); doc.setFontSize(10); linhas.filter(Boolean).forEach(l=>{ doc.text(T(l),M,y); y+=5.2; }); y+=4; };
   bloco(recibo?"RECEBEDOR":"EMITENTE",[em.empresa||em.razao||"Fluxxu · Controle Financeiro — equipe Fluxxu",em.login?`CPF/CNPJ: ${fmtDoc(em.login)}`:"",em.email||""]);
   bloco(recibo?"PAGADOR":"DESTINATÁRIO",[c.franqueado||"",c.cnpj?`CNPJ: ${fmtDoc(c.cnpj)}`:""]);
-  bloco("REFERENTE A",[(c.assin?`Assinatura do sistema Fluxxu · plano ${c.plano==="anual"?"anual":"mensal"} · ${c.lojas} unidade(s) ativa(s) · ${c.valorPrimeira?`1ª ${brl(c.valorPrimeira)}${c.lojas>1?` + ${c.lojas-1} × ${brl(c.valorLoja)}`:""}`:`${c.lojas} × ${brl(c.valorLoja)}`}${c.plano==="anual"?" × 10 (12 meses)":""}`:`Serviço de BPO financeiro prestado por ${c.bpoNome||""}`),`Mês de referência: ${ref}`]);
+  bloco("REFERENTE A",[(c.assin?`Assinatura do sistema Fluxxu · plano ${c.nome||(c.plano==="anual"?"Anual":"Mensal")} · ${c.lojas} unidade(s) ativa(s)${c.conta?` · ${c.conta}`:""}`:`Serviço de BPO financeiro prestado por ${c.bpoNome||""}`),`Mês de referência: ${ref}`]);
   doc.setFillColor(242,251,246); doc.setDrawColor(189,239,211); doc.roundedRect(M,y,W-2*M,recibo?30:34,2,2,"FD"); y+=9;
   doc.setFont("helvetica","bold"); doc.setFontSize(18); doc.setTextColor(11,90,51); doc.text(T(brl(c.valor)),M+6,y); doc.setFontSize(9.5); doc.setFont("helvetica","normal"); doc.setTextColor(60,60,60);
   doc.text(T(`(${valorExtenso(c.valor)})`),M+6,y+7);
   doc.setFont("helvetica","bold"); doc.setTextColor(30,30,30); doc.text(T(recibo?`Pago em ${dBR(c.pagaEm)}`:`Vencimento: ${dBR(c.venc)}`),M+6,y+15); y+=(recibo?30:34)+6;
   doc.setFont("helvetica","normal"); doc.setFontSize(10); doc.setTextColor(30,30,30);
   const texto=recibo?`Recebemos de ${c.franqueado||""}${c.cnpj?", CNPJ "+fmtDoc(c.cnpj):""}, a importância de ${brl(c.valor)} (${valorExtenso(c.valor)}), ${c.assin?`referente à assinatura do sistema Fluxxu (${ref}),`:`referente ao serviço de BPO financeiro do mês ${ref}, prestado por ${c.bpoNome||""},`} dando plena quitação deste valor.`
-    :(c.assin?`Cobrança da assinatura do sistema Fluxxu referente a ${ref}: ${c.lojas} unidade(s) ativa(s) — ${c.valorPrimeira?`1ª unidade ${brl(c.valorPrimeira)}${c.lojas>1?` + ${c.lojas-1} adicional(is) × ${brl(c.valorLoja)}`:""}`:`${c.lojas} × ${brl(c.valorLoja)}`} por mês${c.plano==="anual"?"; plano anual: 12 meses pelo preço de 10":""}.`:`Cobrança do serviço de BPO financeiro do mês ${ref}, conforme contrato firmado entre ${c.franqueado||"o cliente"} e ${c.bpoNome||"o BPO"}. A equipe Fluxxu recebe este valor e o repassa ao prestador do serviço.`);
+    :(c.assin?`Cobrança da assinatura do sistema Fluxxu, plano ${c.nome||(c.plano==="anual"?"Anual":"Mensal")}, referente a ${ref}${(+c.meses||1)>1?` a ${mlabel(addMonths(c.competencia,(+c.meses)-1))} (${c.meses} meses)`:""}: ${c.lojas} unidade(s) ativa(s)${c.conta?` — ${c.conta}`:""}.`:`Cobrança do serviço de BPO financeiro do mês ${ref}, conforme contrato firmado entre ${c.franqueado||"o cliente"} e ${c.bpoNome||"o BPO"}. A equipe Fluxxu recebe este valor e o repassa ao prestador do serviço.`);
   doc.splitTextToSize(T(texto),W-2*M).forEach(l=>{ doc.text(l,M,y); y+=5.4; });
   if(c.obs){ y+=3; doc.setFontSize(9); doc.setTextColor(90,90,90); doc.text(T("Observação: "+c.obs),M,y); y+=6; }
   if(recibo){ y+=22; doc.setDrawColor(120,120,120); doc.line(W/2-45,y,W/2+45,y); doc.setFontSize(9); doc.setTextColor(60,60,60); doc.text(T(em.nome||"Equipe Fluxxu"),W/2,y+5,{align:"center"}); doc.text(T(`${dBR(c.pagaEm)}`),W/2,y+10,{align:"center"}); }
@@ -2294,12 +2294,14 @@ function painelCobrancas(){
     :'<div class="empty">Nenhuma cobrança emitida ainda. Use “Emitir cobrança” na coluna BPO financeiro.</div>'}</div>`;
 }
 /* ---------- plano do cliente (pelo número de lojas ativas) ---------- */
+const PLANOS={trimestral:{nome:"Trimestral",meses:3,v1:45000,vl:45000,lim:null,per:"por trimestre"},anual:{nome:"Anual",meses:12,v1:150000,vl:120000,lim:null,per:"por ano"},full:{nome:"Full",meses:1,v1:200000,vl:0,lim:20,per:"por mês"}};
 function planoCliente(nLojas,ten){ ten=ten||S.tenant||{}; const n=nLojas!=null?nLojas:lojasCmv().length; const a=ten.assinatura||{};
-  const anual=a.plano==="anual", v1=+a.valorPrimeira||15000, vl=+a.valorLoja||5000, dia=+a.dia||10, lj=Math.max(1,n), mensal=v1+(lj-1)*vl;
+  const pl=PLANOS[a.plano]?a.plano:"anual", T=PLANOS[pl], pe=a.precoEspecial||null, v1=pe&&+pe.v1||T.v1, vl=pe&&pe.vl!=null?+pe.vl:T.vl, dia=+a.dia||10, lj=Math.max(1,n);
+  const valor=pl==="full"?v1:v1+(lj-1)*vl;
   const lim=(ten.limiteColab!=null&&ten.limiteColab!=="")?+ten.limiteColab:null;
-  return {plano:anual?"anual":"mensal",lim,lojas:n,valorPrimeira:v1,valorLoja:vl,dia,valor:mensal*(anual?10:1),mensal}; }
-const precoTxt = (v1,vl,n) => `1ª ${voc().un.toLowerCase()} ${fmt(v1)}${Math.max(1,n)>1?` + ${Math.max(1,n)-1} × ${fmt(vl)}`:""}`;
-const anualCobre = (cobs,mes) => cobs.find(c=>c.plano==="anual"&&c.status!=="cancelada"&&c.competencia<=mes&&addMonths(c.competencia,11)>=mes);
+  return {plano:pl,nome:T.nome,meses:T.meses,per:T.per,limLojas:T.lim,excede:T.lim!=null&&lj>T.lim,especial:!!pe,lim,lojas:n,valorPrimeira:v1,valorLoja:vl,dia,valor,mensal:Math.round(valor/T.meses)}; }
+const precoPlano = (P,n) => { const lj=Math.max(1,n); return P.plano==="full"?`${fmt(P.valorPrimeira)}/mês · até ${P.limLojas} ${voc().uns.toLowerCase()}`:P.plano==="trimestral"?`${lj} × ${fmt(P.valorPrimeira)} por trimestre`:`1ª ${voc().un.toLowerCase()} ${fmt(P.valorPrimeira)}/ano${lj>1?` + ${lj-1} × ${fmt(P.valorLoja)}/ano`:""}`; };
+const cobCobre = (cobs,mes) => cobs.find(c=>c.status!=="cancelada"&&c.competencia<=mes&&addMonths(c.competencia,(+c.meses||(c.plano==="anual"?12:1))-1)>=mes);
 const colabsAtivos = () => (S.usr||[]).filter(u=>u.perfil!=="master"&&u.ativo!==false).length;
 /* ---------- conversa entre cliente e BPO (antes do contrato) ---------- */
 const CONV_ST={pedida:["Aguardando o BPO aceitar","st-vence"],aberta:["Conversa aberta","st-pago"],recusada:["Recusada pelo BPO","st-vencido"],encerrada:["Encerrada","st-aberto"]};
@@ -2783,7 +2785,7 @@ function extLancarModal(m){
 function assLinha(t){ const P=planoCliente(+t.nLojasAtivas||0,t); const cobs=(S.assRede||[]).filter(c=>c.tid===t.id&&c.status!=="cancelada");
   const ab=cobs.filter(c=>c.status==="emitida"); const venc=ab.map(c=>c.venc).sort()[0]; const atraso=venc&&venc<HOJE?Math.round((Date.parse(HOJE)-Date.parse(venc))/864e5):0;
   const bloq=t.ativo===false&&t.bloqueioMotivo==="inadimplencia"; const trial=(t.assinatura&&t.assinatura.trialAte)||""; const emTeste=trial>=HOJE;
-  const mes=ui.assMes||mkey(HOJE); const anu=anualCobre(cobs,mes); const anualAte=anu?addMonths(anu.competencia,11):"";
+  const mes=ui.assMes||mkey(HOJE); const cob=cobCobre(cobs,mes); const anualAte=cob&&cob.competencia!==mes?addMonths(cob.competencia,(+cob.meses||12)-1):"";
   return {t,P,cobs,ab,aberto:ab.reduce((a,c)=>a+(+c.valor||0),0),atraso,bloq,trial,emTeste,anualAte,situ:bloq?"bloq":atraso?"atraso":emTeste?"teste":"emdia",venc}; }
 function vAssinaturas(){
   if(!S._assVer){ S._assVer=true; FB.sb.rpc("ass_verificar").then(({data,error})=>{ if(!error&&data>0) toast(`${data} cliente(s) bloqueado(s) por inadimplência`); atualizarTabelas("tenants"); }); }
@@ -2792,17 +2794,17 @@ function vAssinaturas(){
   const mrr=L.filter(x=>!x.bloq).reduce((a,x)=>a+x.P.mensal,0), aberto=L.reduce((a,x)=>a+x.aberto,0);
   const semMes=L.filter(x=>!x.bloq&&x.t.ativo!==false&&!x.anualAte&&!x.cobs.some(c=>c.competencia===mes)&&!(x.trial&&mes<x.trial.slice(0,7)));
   const SIT={emdia:["Em dia","st-pago"],teste:["Em teste","st-aberto"],atraso:["Em atraso","st-vence"],bloq:["Bloqueado","st-vencido"]};
-  return header("Assinaturas","Mensalidade de cada cliente: valor da 1ª unidade ativa + valor por unidade adicional (plano anual: 12 meses pelo preço de 10, cobrado uma vez por ano). Ativou unidade, a próxima cobrança já sai reajustada. Com 60 dias de atraso o acesso é bloqueado; pagou, libera.","")
+  return header("Assinaturas","Planos: Trimestral (R$ 450 por unidade a cada 3 meses), Anual (R$ 1.500 + R$ 1.200 por unidade adicional, por ano) e Full (R$ 2.000/mês até 20 unidades). Cada cobrança cobre o período do plano. Ativou unidade, a próxima cobrança já sai reajustada. Com 60 dias de atraso o acesso é bloqueado; pagou, libera.","")
    + `<div class="stats-row" style="margin-bottom:14px"><div><small>Receita mensal (clientes ativos)</small><b class="tipo-r">${fmt(mrr)}</b></div><div><small>Em aberto</small><b>${fmt(aberto)}</b></div>
       <div><small>Em dia</small><b class="pos">${L.filter(x=>x.situ==="emdia").length}</b></div><div><small>Em teste grátis</small><b>${L.filter(x=>x.situ==="teste").length}</b></div><div><small>Em atraso</small><b>${L.filter(x=>x.situ==="atraso").length}</b></div><div><small>Bloqueados</small><b class="${L.some(x=>x.bloq)?"neg":""}">${L.filter(x=>x.bloq).length}</b></div></div>`
    + `<div class="toolbar"><div class="seg">${[["todos","Todos"],["emdia","Em dia"],["teste","Em teste"],["atraso","Em atraso"],["bloq","Bloqueados"]].map(([k,t])=>`<button data-act="ass-f" data-v="${k}" aria-pressed="${f===k}">${t}</button>`).join("")}</div>
       <label class="note" style="display:flex;gap:8px;align-items:center">Mês <input type="month" id="assMes" value="${mes}" style="font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:6px"></label>
-      ${semMes.length?`<button class="btn pri" data-act="ass-lote">Emitir mensalidades de ${mlabel(mes)} (${semMes.length})</button>`:`<span class="note">Todas as mensalidades de ${mlabel(mes)} já foram emitidas.</span>`}</div>`
+      ${semMes.length?`<button class="btn pri" data-act="ass-lote">Emitir cobranças de ${mlabel(mes)} (${semMes.length})</button>`:`<span class="note">Todas as cobranças de ${mlabel(mes)} já foram emitidas ou estão cobertas.</span>`}</div>`
    + `<div class="panel"><div class="tbl-wrap"><table><thead><tr><th>Cliente</th><th>Plano</th><th class="r">Unidades ativas</th><th class="r">Valor</th><th>Vence</th><th>${esc(mlabel(mes))}</th><th class="r">Em aberto</th><th>Situação</th><th></th></tr></thead><tbody>
      ${vis.map(x=>{ const t=x.t, P=x.P, cm=x.cobs.find(c=>c.competencia===mes); const [st,cl]=SIT[x.situ];
        return `<tr><td><b>${esc(tNome(t))}</b><div class="meta">${esc((TIPOS_NEG[t.tipoNegocio]||TIPOS_NEG.mercado).nome)}</div></td>
-       <td>${P.plano==="anual"?"Anual":"Mensal"}<div class="meta">${esc(precoTxt(P.valorPrimeira,P.valorLoja,+t.nLojasAtivas||0))}</div>${x.anualAte?`<div class="meta pos">anual pago até ${mlabel(x.anualAte)}</div>`:""}</td><td class="r num">${+t.nLojasAtivas||0}</td>
-       <td class="r num"><b>${fmt(P.plano==="anual"?P.valor:P.mensal)}</b><div class="meta">${P.plano==="anual"?"por ano":"por mês"}</div></td><td>dia ${P.dia}</td>
+       <td>${P.nome}${P.especial?' <span class="tag">preço especial</span>':""}<div class="meta">${esc(precoPlano(P,+t.nLojasAtivas||0))}</div>${x.anualAte?`<div class="meta pos">coberto até ${mlabel(x.anualAte)}</div>`:""}${P.excede?`<div class="meta neg">passa de ${P.limLojas} ${voc().uns.toLowerCase()}</div>`:""}</td><td class="r num">${+t.nLojasAtivas||0}</td>
+       <td class="r num"><b>${fmt(P.valor)}</b><div class="meta">${P.per}</div></td><td>dia ${P.dia}</td>
        <td>${cm?(cm.status==="paga"?`<span class="pill st-pago">Paga ${dBR(cm.pagaEm)}</span>`:`<span class="pill st-vence">Emitida · vence ${dBR(cm.venc)}</span>`):'<span class="note">—</span>'}</td>
        <td class="r num">${x.aberto?fmt(x.aberto):"—"}${x.atraso?`<div class="meta neg">${x.atraso} dia(s) de atraso${x.bloq?"":` · bloqueia em ${dBR(addDays(x.venc,60))}`}</div>`:""}</td>
        <td><span class="pill ${cl}">${st}</span>${x.trial?`<div class="meta">${x.emTeste?"teste até":"teste terminou em"} ${dBR(x.trial)}</div>`:""}${t.origem==="site"?'<div class="meta">cadastro pelo site</div>':""}</td>
@@ -2812,14 +2814,17 @@ function vAssinaturas(){
 }
 function assConfigModal(t){ const a=t.assinatura||{};
   openModal(`<h2>Plano de ${esc(tNome(t))}</h2><form id="fAss" class="fcol" novalidate>
-    <div class="row"><div class="field"><label for="asP">Plano</label><select id="asP">${opt("mensal","Mensal",a.plano||"mensal")}${opt("anual","Anual (paga 10 meses)",a.plano||"mensal")}</select></div>
-      <div class="field"><label for="asV1">1ª unidade ativa (R$/mês)</label><input id="asV1" inputmode="decimal" value="${moneyIn(+a.valorPrimeira||15000)}"></div>
-      <div class="field"><label for="asV">Cada unidade adicional (R$/mês)</label><input id="asV" inputmode="decimal" value="${moneyIn(+a.valorLoja||5000)}"></div>
+    <div class="row"><div class="field"><label for="asP">Plano</label><select id="asP">${Object.entries(PLANOS).map(([k,T])=>opt(k,`${T.nome} — ${k==="full"?`${fmt(T.v1)}/mês até ${T.lim} unid.`:k==="trimestral"?`${fmt(T.v1)} por unidade/trimestre`:`${fmt(T.v1)}/ano + ${fmt(T.vl)}/ano por adicional`}`,PLANOS[a.plano]?a.plano:"anual")).join("")}</select></div>
       <div class="field"><label for="asD">Vence todo dia</label><input id="asD" type="number" min="1" max="28" value="${+a.dia||10}"></div></div>
-    <p class="note">${+t.nLojasAtivas||0} unidade(s) ativa(s) hoje. O valor é recalculado a cada emissão pelo número de unidades ativas (mínimo 1). No anual, a cobrança cobre 12 meses e vale 10 mensalidades.</p>
+    <label class="chkline"><input type="checkbox" id="asEsp" ${a.precoEspecial?"checked":""}> Preço especial para este cliente (desconto)</label>
+    <div class="row" id="asEspBox" ${a.precoEspecial?"":"hidden"}><div class="field"><label for="asV1">1ª unidade (valor por período do plano)</label><input id="asV1" inputmode="decimal" value="${a.precoEspecial?moneyIn(+a.precoEspecial.v1):""}"></div>
+      <div class="field"><label for="asV">Cada unidade adicional (por período)</label><input id="asV" inputmode="decimal" value="${a.precoEspecial?moneyIn(+a.precoEspecial.vl):""}"></div></div>
+    <p class="note">${+t.nLojasAtivas||0} unidade(s) ativa(s) hoje. Trimestral: cada cobrança cobre 3 meses · Anual: 12 meses · Full: 1 mês, até 20 unidades. O valor é recalculado a cada emissão pelo número de unidades ativas.</p>
     <div class="err" id="asErr" role="alert"></div>
     <div class="foot"><div></div><div><button type="button" class="btn" data-close>Cancelar</button><button type="submit" class="btn pri">Salvar</button></div></div></form>`,false,()=>{
-    $("#fAss").addEventListener("submit",async ev=>{ ev.preventDefault(); const v=parseMoney($("#asV").value||""), v1=parseMoney($("#asV1").value||""); if(!(v>0)||!(v1>0)){ $("#asErr").textContent="Informe os dois valores."; return; }
+    $("#asEsp").addEventListener("change",e=>{ $("#asEspBox").hidden=!e.target.checked; });
+    $("#fAss").addEventListener("submit",async ev=>{ ev.preventDefault(); const esp=$("#asEsp").checked; let v=null, v1=null;
+      if(esp){ v=parseMoney($("#asV").value||""); v1=parseMoney($("#asV1").value||""); if(!(v1>0)||!(v>=0)){ $("#asErr").textContent="Informe os valores do preço especial."; return; } }
       const {error}=await FB.sb.rpc("ass_definir",{p_tid:t.id,p_plano:$("#asP").value,p_valor_loja:v,p_dia:+$("#asD").value||10,p_valor_primeira:v1});
       if(error){ $("#asErr").textContent=msgErro(error); return; } closeModal(); atualizarTabelas("tenants"); toast("Plano salvo"); }); },"all");
 }
@@ -4766,7 +4771,7 @@ function setConn(){
   const t=$("#connTxt"), dot=$("#connDot"); if(!t) return;
   dot.className="dot "+(S.me?"on":"");
   const th=S.me ? `<b>${esc(S.me.name)}</b><br>${esc(PAPEIS[S.claims.papel]||"")}` : ""; if(t.dataset.h!==th){ t.innerHTML=th; t.dataset.h=th; }
-  const mb=$("#meBox"); if(mb){ const h=S.me?`<button class="lnk" data-act="trocar-senha">Trocar senha</button><button class="lnk" data-act="sair">Sair</button><div id="versaoApp" class="versao-app">versão 100 · 15/12/2026</div>`:""; if(mb.dataset.h!==h){ mb.innerHTML=h; mb.dataset.h=h; } }
+  const mb=$("#meBox"); if(mb){ const h=S.me?`<button class="lnk" data-act="trocar-senha">Trocar senha</button><button class="lnk" data-act="sair">Sair</button><div id="versaoApp" class="versao-app">versão 101 · 16/12/2026</div>`:""; if(mb.dataset.h!==h){ mb.innerHTML=h; mb.dataset.h=h; } }
   const tb=$("#tenantBox");
   if(tb){ if(plat()){ const ts=[...S.tenants].sort((a,b)=>tNome(a).localeCompare(tNome(b)));
       const html=S.tid?`<span class="tb-l">Você está no cliente</span><select id="tenSel" aria-label="Trocar de cliente">${ts.map(t=>opt(t.id,tNome(t),S.tid)).join("")}</select><button class="btn sm tb-back" data-act="voltar-rede">← Voltar à área master</button>`:`<span class="tb-l">Área master</span><span class="tb-sub">${esc(PAPEIS[S.claims.papel])}</span>`;
@@ -5544,7 +5549,7 @@ function vUsuarios(){
   const us=[...S.usr].sort((a,b)=>(a.perfil==="master"?0:1)-(b.perfil==="master"?0:1)||(a.nome||"").localeCompare(b.nome||""));
   const PL=planoCliente(), nC=colabsAtivos(), cheio=PL.lim!=null&&nC>=PL.lim;
   return header("Usuários","Colaboradores deste cliente. Cada um entra com o próprio CPF e senha, e só vê as telas que o master liberar.",g&&!cheio?`<button class="btn pri" data-act="novo-usuario">+ Novo colaborador</button>`:"")
-   + banners() + `<div class="plano-faixa ${cheio?"cheio":""}"><span>Assinatura Fluxxu <b>${PL.plano}</b> · ${Math.max(1,PL.lojas)} ${voc().un.toLowerCase()}(s) ativa(s): ${esc(precoTxt(PL.valorPrimeira,PL.valorLoja,PL.lojas))} = <b>${fmt(PL.mensal)}/mês</b>${PL.plano==="anual"?` · anual: <b>${fmt(PL.valor)}</b> por 12 meses`:` · no anual: ${fmt(PL.mensal*10)} por 12 meses`} · vence todo dia ${PL.dia}${S.tenant&&S.tenant.assinatura&&S.tenant.assinatura.trialAte>=HOJE?` · <b>teste grátis até ${dBR(S.tenant.assinatura.trialAte)}</b>`:""} · <b>${nC}</b> colaborador(es)${PL.lim!=null?` de ${PL.lim}`:""}</span>${cheio?'<span>Limite de colaboradores combinado com a equipe Fluxxu atingido.</span>':""}${masterFranq()?`<button class="btn sm" data-act="plano-trocar" data-v="${PL.plano==="anual"?"mensal":"anual"}">${PL.plano==="anual"?"Voltar para o mensal":"Mudar para o anual (2 meses grátis)"}</button>`:""}</div>` + painelBpoUsuario()
+   + banners() + `<div class="plano-faixa ${cheio?"cheio":""}"><span>Assinatura Fluxxu <b>${PL.nome}</b> · ${Math.max(1,PL.lojas)} ${voc().un.toLowerCase()}(s) ativa(s): ${esc(precoPlano(PL,PL.lojas))} = <b>${fmt(PL.valor)} ${PL.per}</b>${PL.excede?` · <b>passa do limite de ${PL.limLojas}</b>`:""} · vence todo dia ${PL.dia}${S.tenant&&S.tenant.assinatura&&S.tenant.assinatura.trialAte>=HOJE?` · <b>teste grátis até ${dBR(S.tenant.assinatura.trialAte)}</b>`:""} · <b>${nC}</b> colaborador(es)${PL.lim!=null?` de ${PL.lim}`:""}</span>${cheio?'<span>Limite de colaboradores combinado com a equipe Fluxxu atingido.</span>':""}${masterFranq()?Object.keys(PLANOS).filter(k=>k!==PL.plano).map(k=>{ const Q=planoCliente(PL.lojas,{...S.tenant,assinatura:{...(S.tenant&&S.tenant.assinatura||{}),plano:k,precoEspecial:null}}); return `<button class="btn sm" data-act="plano-trocar" data-v="${k}" ${Q.excede?"disabled":""}>Mudar para ${Q.nome}: ${fmt(Q.valor)} ${Q.per}</button>`; }).join(""):""}</div>` + painelBpoUsuario()
    + `<div class="tbl-wrap"><table class="usr-tab"><thead><tr><th>Nome</th><th>Login (CPF/CNPJ)</th><th>Contato</th><th>Aniversário</th><th>Acessos</th><th>Situação</th><th></th></tr></thead><tbody>
      ${us.map(u=>{ const eu=u.id===S.me.id; return `<tr>
        <td><div class="desc">${esc(u.nome||"")}${eu?' <span class="note">(você)</span>':""}</div><div class="meta">${esc(PAPEIS[u.perfil]||u.perfil||"")}</div></td>
@@ -5781,8 +5786,8 @@ document.addEventListener("click",async e=>{
   if(act==="manut-hist"){ const e_=(S.equip||[]).find(x=>x.id===id); if(e_) manutHist(e_); return; }
   if(act==="des-ord"){ const k=a.dataset.k; if(ui.desOrd===k) ui.desDir=ui.desDir==="asc"?"desc":"asc"; else { ui.desOrd=k; ui.desDir=k==="nome"?"asc":"desc"; } render(); return; }
   if(act==="ass-f"){ ui.assF=a.dataset.v; render(); return; }
-  if(act==="plano-trocar"&&masterFranq()){ const pl=a.dataset.v; const PL=planoCliente();
-    confirmBtn(a,pl==="anual"?`Confirmar anual: ${fmt(PL.mensal*10)} por 12 meses`:"Confirmar volta para o mensal",async()=>{ const {error}=await FB.sb.rpc("ass_escolher_plano",{p_tid:S.tid,p_plano:pl}); if(error){ toast(msgErro(error)); return; } atualizarTabelas("tenants","diario"); toast(pl==="anual"?"Plano anual escolhido — vale a partir da próxima cobrança":"Plano mensal escolhido — vale a partir da próxima cobrança"); }); return; }
+  if(act==="plano-trocar"&&masterFranq()){ const pl=a.dataset.v; const Q=planoCliente(null,{...S.tenant,assinatura:{...(S.tenant&&S.tenant.assinatura||{}),plano:pl,precoEspecial:null}});
+    confirmBtn(a,`Confirmar ${Q.nome}: ${fmt(Q.valor)} ${Q.per}`,async()=>{ const {error}=await FB.sb.rpc("ass_escolher_plano",{p_tid:S.tid,p_plano:pl}); if(error){ toast(msgErro(error)); return; } atualizarTabelas("tenants","diario"); toast(`Plano ${Q.nome} escolhido — vale a partir da próxima cobrança`); }); return; }
   if(act==="ass-config"&&masterRede()){ const t=(S.tenants||[]).find(x=>x.id===id); if(t) assConfigModal(t); return; }
   if(act==="ass-emitir"&&masterRede()){ const mes=ui.assMes||mkey(HOJE); a.disabled=true; FB.sb.rpc("ass_emitir",{p_tid:id,p_comp:mes}).then(async({data,error})=>{ a.disabled=false; if(error){ toast(msgErro(error)); return; }
       atualizarTabelas("assinatura_cob"); toast("Mensalidade emitida — o cliente já foi avisado no sistema dele"); const {data:row}=await FB.sb.from("assinatura_cob").select("id,tid,data").eq("id",data).single(); if(row) docCobranca({...row.data,id:row.id,tid:row.tid,assin:true},"cobranca"); }); return; }
