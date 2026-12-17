@@ -133,7 +133,7 @@ main{padding-block:28px 64px;padding-inline:32px;min-width:0}
 .seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 .field{display:flex;flex-direction:column;gap:5px;min-width:0}
 .field label,.flabel{font-size:12px;color:var(--muted);font-weight:600;letter-spacing:.02em}
-input[type=text],input[type=date],input[type=month],input[type=time],input[type=number],input[type=email],input[type=tel],input[type=search],select,textarea{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0;width:100%}
+input[type=text],input[type=date],input[type=datetime-local],input[type=month],input[type=time],input[type=number],input[type=email],input[type=tel],input[type=search],select,textarea{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0;width:100%}
 .toolbar select,.toolbar input{width:auto}
 textarea{resize:vertical;min-height:70px}
 /* tables */
@@ -660,6 +660,25 @@ table.cmv select.cmv-cat{max-width:200px;font-size:12px}
 .aniv-list{margin-top:10px}
 @media (max-width:1100px){.biz{grid-template-columns:1fr 1fr}.biz .fat{grid-column:1/-1}}
 @media (max-width:760px){.brand{flex:none}.nav button{white-space:nowrap}.brand img.logo{width:78px}.quote p{font-size:16px}.cc-field select{min-width:0}.head .acts{width:100%}.pr{grid-template-columns:44px 1fr 1fr}}
+.crm-board{display:grid;grid-template-columns:repeat(5,minmax(190px,1fr));gap:12px;overflow-x:auto;padding-bottom:8px;align-items:start}
+.crm-col{background:var(--surface-2);border:1px solid var(--line);border-radius:14px;padding:10px;min-height:320px;display:flex;flex-direction:column;gap:8px;transition:outline-color .15s}
+.crm-col.alvo{outline:2px dashed var(--accent);outline-offset:-2px}
+.crm-col>header{display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:13.5px;padding:2px 4px 4px}
+.crm-n{background:var(--line-2);border-radius:999px;padding:0 8px;font-size:12px;color:var(--ink-2)}
+.crm-col[data-col="novo"] .crm-n{background:var(--logo-red);color:#fff}
+.crm-lista{display:flex;flex-direction:column;gap:8px}
+.crm-card{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 11px;cursor:grab;font-size:13px;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.crm-card:hover{border-color:var(--accent)}.crm-card:focus-visible{outline:2px solid var(--accent)}
+.crm-card.arrastando{opacity:.45}
+.crm-emp{color:var(--muted);font-size:12px}
+.crm-msg{color:var(--ink-2);font-size:12.5px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.crm-meta{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:2px}.crm-dt{margin-left:auto;color:var(--muted);font-size:11px}
+.crm-reu{background:var(--accent-soft);color:var(--accent)}
+.crm-vazio{color:var(--muted);font-size:12px;text-align:center;margin:18px 0}
+.crm-acoes{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.crm-acoes .btn{text-decoration:none}
+.crm-msgbox{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 12px;font-size:14px;white-space:normal}.crm-msgbox small,.crm-notas small{display:block;color:var(--muted);font-size:11.5px;margin-bottom:2px}
+.crm-notas{display:flex;flex-direction:column;gap:8px;max-height:200px;overflow:auto;border-top:1px solid var(--line-2);padding-top:8px}.crm-notas>div{font-size:13.5px}
+@media (max-width:900px){.crm-board{grid-template-columns:repeat(5,82vw)}}
 </style>
 
 <div class="app">
@@ -940,6 +959,7 @@ function agendarCodigos(){ clearTimeout(codT); codT=setTimeout(async()=>{
 
 /* ---------- nav ---------- */
 const ICONS = {
+  crm:'<rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="10" rx="1.5"/><rect x="17" y="4" width="4" height="13" rx="1.5"/>',
   assinaturas:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>',
   conciliacao:'<path d="M4 7h11M4 7l3-3M4 7l3 3M20 17H9M20 17l-3-3M20 17l-3 3"/>',
   desempenho:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
@@ -974,7 +994,7 @@ const VIEWS_T = [
   ["painel","Dashboard"],["receber","Contas a receber"],["pagar","Contas a pagar"],["fluxo","Fluxo de caixa"],["dre","DRE financeiro"],["desempenho","Desempenho"],["conciliacao","Conciliação bancária"],
   ["sep"],["cmv","Rateio de despesas"],["lancamentos","Lançamentos"],["fornecedores","Fornecedores"],["agenda","Agenda"],["lojas","Lojas"],["sep"],["chat","Bate-papo"],["chamados","Chamados"],["historico","Histórico"],["usuarios","Usuários"],["config","Configurações"]
 ];
-function viewsOk(){ if(plat()&&!S.tid){ return masterRede()?[["painelrede","Painel da rede"],["chamadosrede","Chamados"],["rede","Clientes"],["assinaturas","Assinaturas"],["planorede","Plano de contas da rede"],["sep"],["equiperede","Equipe da rede"],["diariorede","Histórico da rede"],["meucad","Meu cadastro"]]:(ehBpo()?[["rede","Meus clientes"],["sep"],["meucad","Meu cadastro"]]:[["rede","Clientes"],["chamadosrede","Chamados"],["sep"],["meucad","Meu cadastro"]]); }
+function viewsOk(){ if(plat()&&!S.tid){ return masterRede()?[["painelrede","Painel da rede"],["chamadosrede","Chamados"],["rede","Clientes"],["crm","CRM"],["assinaturas","Assinaturas"],["planorede","Plano de contas da rede"],["sep"],["equiperede","Equipe da rede"],["diariorede","Histórico da rede"],["meucad","Meu cadastro"]]:(ehBpo()?[["rede","Meus clientes"],["sep"],["meucad","Meu cadastro"]]:[["rede","Clientes"],["chamadosrede","Chamados"],["sep"],["meucad","Meu cadastro"]]); }
   const v=[]; if(S.tid) VIEWS_T.map(x=>x[0]==="lojas"?[x[0],voc().uns]:x).forEach(x=>{ if(x[0]==="chamados"&&!(gestorFranq()||obsTenant()||(plat()&&!ehBpo()))) return; if(x[0]==="historico"&&!(gestorFranq()||plat()||obsTenant())) return; if(x[0]==="chat"&&plat()&&!bpoTenant()) return; if(x[0]==="usuarios"&&!(gestorFranq()||plat())) return; if(x[0]==="envios") return; if((x[0]==="conciliacao"||x[0]==="cmv")&&minhasLojas()) return; if(x[0]==="cmv"&&lojasCmv().length<2) return; if(VIEW_MOD[x[0]]&&nivel(VIEW_MOD[x[0]])<1) return; if(x[0]==="sep"&&(!v.length||v[v.length-1][0]==="sep")) return; v.push(x); }); while(v.length&&v[v.length-1][0]==="sep") v.pop(); return v; }
 function renderNav(){
   const VIEWS=viewsOk(); const ladoT=plat()?"rede":"franq";
@@ -984,7 +1004,7 @@ function renderNav(){
   const envNovosT=bpoTenant()?(S.envios||[]).filter(e=>!e.recebidoEm).length:0;
   const pendRede=(S.chamRede||[]).filter(c=>(c.status==="aberto"&&souAtCh(c))||(c.status==="atendimento"&&chNaoLido(c))).length;
   $("#nav").innerHTML = VIEWS.map(v=> v[0]==="sep" ? '<div class="sep"></div>' :
-    `<button data-nav="${v[0]}" ${ui.view===v[0]?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[v[0]]}</svg>${v[1]}${v[0]==="pagar"&&S.lanc.some(l=>!l.pago&&l.venc<HOJE&&l.tipo==="despesa")?`<span class="badge">${S.lanc.filter(l=>!l.pago&&l.venc<HOJE&&l.tipo==="despesa").length}</span>`:""}${v[0]==="receber"&&S.lanc.some(l=>!l.pago&&l.venc<HOJE&&l.tipo==="receita")?`<span class="badge">${S.lanc.filter(l=>!l.pago&&l.venc<HOJE&&l.tipo==="receita").length}</span>`:""}${v[0]==="chamados"&&pend?`<span class="badge">${pend}</span>`:""}${v[0]==="chamadosrede"&&pendRede?`<span class="badge">${pendRede}</span>`:""}${v[0]==="enviosrede"&&envNovos?`<span class="badge">${envNovos}</span>`:""}${v[0]==="rede"&&ehBpo()&&((S.ctrRede||[]).some(c=>c.status==="proposto")||(S.convRede||[]).some(c=>c.status==="pedida"||convNova(c,"bpo")))?`<span class="badge">${(S.ctrRede||[]).filter(c=>c.status==="proposto").length+(S.convRede||[]).filter(c=>c.status==="pedida"||convNova(c,"bpo")).length}</span>`:""}${v[0]==="chat"&&chatNaoLidas()?`<span class="badge">${chatNaoLidas()}</span>`:""}</button>`).join("");
+    `<button data-nav="${v[0]}" ${ui.view===v[0]?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[v[0]]}</svg>${v[1]}${v[0]==="pagar"&&S.lanc.some(l=>!l.pago&&l.venc<HOJE&&l.tipo==="despesa")?`<span class="badge">${S.lanc.filter(l=>!l.pago&&l.venc<HOJE&&l.tipo==="despesa").length}</span>`:""}${v[0]==="receber"&&S.lanc.some(l=>!l.pago&&l.venc<HOJE&&l.tipo==="receita")?`<span class="badge">${S.lanc.filter(l=>!l.pago&&l.venc<HOJE&&l.tipo==="receita").length}</span>`:""}${v[0]==="chamados"&&pend?`<span class="badge">${pend}</span>`:""}${v[0]==="chamadosrede"&&pendRede?`<span class="badge">${pendRede}</span>`:""}${v[0]==="enviosrede"&&envNovos?`<span class="badge">${envNovos}</span>`:""}${v[0]==="rede"&&ehBpo()&&((S.ctrRede||[]).some(c=>c.status==="proposto")||(S.convRede||[]).some(c=>c.status==="pedida"||convNova(c,"bpo")))?`<span class="badge">${(S.ctrRede||[]).filter(c=>c.status==="proposto").length+(S.convRede||[]).filter(c=>c.status==="pedida"||convNova(c,"bpo")).length}</span>`:""}${v[0]==="crm"&&crmNovos()?`<span class="badge">${crmNovos()}</span>`:""}${v[0]==="chat"&&chatNaoLidas()?`<span class="badge">${chatNaoLidas()}</span>`:""}</button>`).join("");
   $("#nav").insertAdjacentHTML("beforeend",`<div class="sep"></div><a class="nav-manual" href="#" data-act="manual-baixar" title="Abrir o manual em PDF (cópia identificada com o seu nome)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/><path d="M9 8h6M9 11h6"/></svg>Manual do usuário <small>PDF</small></a><button class="nav-conta" data-act="trocar-senha">Trocar senha</button><button class="nav-conta nav-sair" data-act="sair">Sair</button>`);
 }
 
@@ -2781,6 +2801,72 @@ function extLancarModal(m){
         S._numReserva=Math.max(proxNumero(),S._numReserva||0)+1; await marcarExt([m],{status:"ok",lancIds:[id],info:"Lançado a partir do extrato"}); closeModal(); toast("Lançado"); }
       catch(err){ $("#xlErr").textContent=msgErro(err); b.disabled=false; } }); },"all");
 }
+/* ---------- CRM da rede (kanban de contatos) ---------- */
+const CRM_ETAPAS=[["novo","Novo contato"],["conversa","Em conversa"],["reuniao","Reunião marcada"],["cliente","Cliente"],["saiu","Saiu"]];
+const CRM_ORIG={site:"Fale conosco",cadastro:"Cadastro pelo site",manual:"Manual"};
+const crmDH = iso => { if(!iso) return "—"; const d=new Date(iso); return isNaN(d)?"—":d.toLocaleDateString("pt-BR")+" "+d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}); };
+const crmReu = s => s ? `${s.slice(8,10)}/${s.slice(5,7)} às ${s.slice(11,16)}` : "";
+const crmNovos = () => (S.crm||[]).filter(l=>(l.etapa||"novo")==="novo").length;
+function crmFone(t){ let d=String(t||"").replace(/\D/g,""); if(d.length>=10&&d.length<=11) d="55"+d; return d; }
+function crmAgendaUrl(l){ if(!l.reuniao) return ""; const ini=new Date(l.reuniao), fim=new Date(ini.getTime()+3600e3);
+  const z=d=>d.toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,"");
+  const q=new URLSearchParams({action:"TEMPLATE",text:`Apresentação Fluxxu · ${l.empresa||l.nome||""}`,dates:`${z(ini)}/${z(fim)}`,details:`Reunião de apresentação do Fluxxu com ${l.nome||""}${l.telefone?` (${l.telefone})`:""}.`,add:l.email||""});
+  return "https://calendar.google.com/calendar/render?"+q.toString(); }
+function crmCard(l){ const msg=String(l.mensagem||"").replace(/\s+/g," ").trim(); const nN=(l.notas||[]).length;
+  return `<button class="crm-card" draggable="true" data-crm="${l.id}" data-act="crm-abrir" data-id="${l.id}">
+    <b>${esc(l.nome||"Sem nome")}</b>${l.empresa&&l.empresa!==l.nome?`<span class="crm-emp">${esc(l.empresa)}</span>`:""}
+    ${msg?`<span class="crm-msg">${esc(msg.slice(0,140))}${msg.length>140?"…":""}</span>`:""}
+    <span class="crm-meta"><span class="tag">${CRM_ORIG[l.origem]||"Manual"}</span>${l.reuniao?`<span class="tag crm-reu">📅 ${crmReu(l.reuniao)}</span>`:""}${nN?`<span class="tag">${nN} nota(s)</span>`:""}<span class="crm-dt">${l.criado?dBR(String(l.criado).slice(0,10)):""}</span></span></button>`; }
+function vCrm(){
+  const q=(ui.crmQ||"").trim().toLowerCase(); const L=(S.crm||[]).filter(l=>!q||[l.nome,l.empresa,l.email,l.telefone,l.mensagem].join(" ").toLowerCase().includes(q));
+  const ord=(a,b)=>String(b.atualizado||b.criado||"").localeCompare(String(a.atualizado||a.criado||""));
+  return header("CRM","Contatos que chegaram pelo “Fale conosco” do site, cadastros e clientes. Arraste o cartão entre as colunas ou abra a ficha para responder, anotar e marcar a reunião de apresentação.",`<button class="btn pri" data-act="crm-novo">+ Novo contato</button>`)
+   + `<div class="toolbar"><input id="crmQ" type="search" placeholder="Buscar por nome, empresa, e-mail ou telefone" value="${esc(ui.crmQ||"")}" style="max-width:360px"></div>`
+   + `<div class="crm-board">${CRM_ETAPAS.map(([k,t])=>{ const C=L.filter(l=>(l.etapa||"novo")===k).sort(k==="reuniao"?(a,b)=>String(a.reuniao||"9").localeCompare(String(b.reuniao||"9")):ord);
+      return `<section class="crm-col" data-col="${k}"><header><span>${t}</span><span class="crm-n">${C.length}</span></header><div class="crm-lista">${C.map(crmCard).join("")||'<p class="crm-vazio">Arraste um cartão para cá</p>'}</div></section>`; }).join("")}</div>`;
+}
+async function crmSalvar(id,patch,msg){ const cur=(S.crm||[]).find(l=>l.id===id)||{}; const {id:_i,...base}=cur;
+  const data={...base,...patch,atualizado:new Date().toISOString()};
+  const {error}=id&&cur.id?await FB.sb.from("crm_leads").update({data}).eq("id",id):await FB.sb.from("crm_leads").insert({data:{origem:"manual",notas:[],criado:new Date().toISOString(),...data}});
+  if(error){ toast(msgErro(error)); return false; } atualizarTabelas("crm_leads"); if(msg) toast(msg); return true; }
+function crmModal(l){ l=l||{etapa:"novo",origem:"manual",notas:[]}; const novo=!l.id; const fone=crmFone(l.telefone); const pn=String(l.nome||"").split(" ")[0];
+  const wa=fone?`https://wa.me/${fone}?text=${encodeURIComponent(`Olá, ${pn}! Aqui é da equipe Fluxxu. Recebemos a sua mensagem e queremos marcar uma apresentação rápida do sistema. Qual dia e horário ficam bons para você?`)}`:"";
+  const mail=l.email?`mailto:${l.email}?subject=${encodeURIComponent("Fluxxu · sua mensagem")}&body=${encodeURIComponent(`Olá, ${pn}!\n\nObrigado pelo contato com o Fluxxu.\n\n${l.mensagem?`Sobre a sua mensagem: "${String(l.mensagem).slice(0,300)}"\n\n`:""}Podemos marcar uma apresentação rápida do sistema? Me diga o melhor dia e horário.\n\nEquipe Fluxxu`)}`:"";
+  const convite=l.email&&l.reuniao?`mailto:${l.email}?subject=${encodeURIComponent("Apresentação Fluxxu · "+crmReu(l.reuniao))}&body=${encodeURIComponent(`Olá, ${pn}!\n\nConfirmando a nossa apresentação do Fluxxu em ${crmReu(l.reuniao)}.\n\nAté lá!\nEquipe Fluxxu`)}`:"";
+  const notas=(l.notas||[]).slice().reverse();
+  openModal(`<h2>${novo?"Novo contato":esc(l.nome||"Contato")}</h2>
+    ${novo?"":`<p class="note" style="margin-top:0">${CRM_ORIG[l.origem]||"Manual"} · entrou em ${crmDH(l.criado)}${l.tid?" · <b>cliente no sistema</b>":""}</p>
+    <div class="crm-acoes">${mail?`<a class="btn" href="${esc(mail)}" target="_blank" rel="noopener">Responder por e-mail</a>`:""}${wa?`<a class="btn" href="${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>`:""}${l.reuniao?`<a class="btn" href="${esc(crmAgendaUrl(l))}" target="_blank" rel="noopener">Pôr no Google Agenda</a>`:""}${convite?`<a class="btn" href="${esc(convite)}" target="_blank" rel="noopener">Enviar convite</a>`:""}</div>
+    ${l.mensagem?`<div class="crm-msgbox"><small>Mensagem</small>${esc(l.mensagem).replace(/\n/g,"<br>")}</div>`:""}`}
+    <form id="fCrm" class="fcol" novalidate>
+    <div class="row"><div class="field"><label for="crN">Nome</label><input id="crN" type="text" value="${esc(l.nome||"")}"></div><div class="field"><label for="crE">Empresa</label><input id="crE" type="text" value="${esc(l.empresa||"")}"></div></div>
+    <div class="row"><div class="field"><label for="crM">E-mail</label><input id="crM" type="email" value="${esc(l.email||"")}"></div><div class="field"><label for="crT">Telefone</label><input id="crT" type="tel" value="${esc(l.telefone||"")}"></div></div>
+    ${novo?`<div class="field"><label for="crMsg">Mensagem / assunto</label><textarea id="crMsg" rows="3"></textarea></div>`:""}
+    <div class="row"><div class="field"><label for="crEt">Etapa</label><select id="crEt">${CRM_ETAPAS.map(([k,t])=>opt(k,t,l.etapa||"novo")).join("")}</select></div>
+      <div class="field"><label for="crR">Reunião de apresentação</label><input id="crR" type="datetime-local" value="${esc(l.reuniao||"")}"></div></div>
+    <div class="field"><label for="crNota">Nova anotação</label><textarea id="crNota" rows="2" placeholder="Ex.: liguei, pediu para retornar na segunda"></textarea></div>
+    ${notas.length?`<div class="crm-notas">${notas.map(n=>`<div><small>${crmDH(n.em)}${n.por?` · ${esc(n.por)}`:""}</small>${esc(n.txt).replace(/\n/g,"<br>")}</div>`).join("")}</div>`:""}
+    <div class="err" id="crErr" role="alert"></div>
+    <div class="foot"><div>${novo?"":`<button type="button" class="btn danger" id="crDel">Excluir</button>`}</div><div><button type="button" class="btn" data-close>Fechar</button><button type="submit" class="btn pri">Salvar</button></div></div></form>`,true,()=>{
+    const del=$("#crDel"); if(del) del.addEventListener("click",()=>confirmBtn(del,"Confirmar exclusão",async()=>{ const {error}=await FB.sb.from("crm_leads").delete().eq("id",l.id); if(error){ toast(msgErro(error)); return; } closeModal(); atualizarTabelas("crm_leads"); toast("Contato excluído"); }));
+    $("#fCrm").addEventListener("submit",async ev=>{ ev.preventDefault();
+      const nome=$("#crN").value.trim(); if(nome.length<2){ $("#crErr").textContent="Informe o nome."; return; }
+      let etapa=$("#crEt").value; const reuniao=$("#crR").value||""; if(reuniao&&reuniao!==(l.reuniao||"")&&(etapa==="novo"||etapa==="conversa")) etapa="reuniao";
+      const p={nome,empresa:$("#crE").value.trim(),email:$("#crM").value.trim().toLowerCase(),telefone:$("#crT").value.trim(),etapa,reuniao};
+      if(novo) p.mensagem=$("#crMsg").value.trim();
+      const nt=$("#crNota").value.trim(); if(nt) p.notas=[...(l.notas||[]),{em:new Date().toISOString(),por:(S.me&&S.me.nome)||"",txt:nt}];
+      if(await crmSalvar(l.id,p,novo?"Contato criado":"Ficha salva")) closeModal(); }); },"all");
+}
+let crmDnD=false;
+function crmBindDnD(){ if(crmDnD) return; crmDnD=true;
+  document.addEventListener("dragstart",e=>{ const c=e.target.closest&&e.target.closest("[data-crm]"); if(!c) return; e.dataTransfer.setData("text/plain",c.dataset.crm); e.dataTransfer.effectAllowed="move"; c.classList.add("arrastando"); });
+  document.addEventListener("dragend",e=>{ const c=e.target.closest&&e.target.closest("[data-crm]"); if(c) c.classList.remove("arrastando"); document.querySelectorAll(".crm-col.alvo").forEach(x=>x.classList.remove("alvo")); });
+  document.addEventListener("dragover",e=>{ const col=e.target.closest&&e.target.closest("[data-col]"); if(!col) return; e.preventDefault(); document.querySelectorAll(".crm-col.alvo").forEach(x=>x!==col&&x.classList.remove("alvo")); col.classList.add("alvo"); });
+  document.addEventListener("drop",async e=>{ const col=e.target.closest&&e.target.closest("[data-col]"); if(!col) return; e.preventDefault(); col.classList.remove("alvo");
+    const id=e.dataTransfer.getData("text/plain"); const l=(S.crm||[]).find(x=>x.id===id); const et=col.dataset.col; if(!l||(l.etapa||"novo")===et) return;
+    l.etapa=et; render(); await crmSalvar(id,{etapa:et},`Movido para ${CRM_ETAPAS.find(x=>x[0]===et)[1]}`); });
+  document.addEventListener("input",e=>{ if(e.target&&e.target.id==="crmQ"){ ui.crmQ=e.target.value; const pos=e.target.selectionStart; render(); const i=$("#crmQ"); if(i){ i.focus(); try{ i.setSelectionRange(pos,pos); }catch(_){} } } });
+}
 /* ---------- Assinaturas (mensalidade dos clientes) ---------- */
 function assLinha(t){ const P=planoCliente(+t.nLojasAtivas||0,t); const cobs=(S.assRede||[]).filter(c=>c.tid===t.id&&c.status!=="cancelada");
   const ab=cobs.filter(c=>c.status==="emitida"); const venc=ab.map(c=>c.venc).sort()[0]; const atraso=venc&&venc<HOJE?Math.round((Date.parse(HOJE)-Date.parse(venc))/864e5):0;
@@ -3356,7 +3442,7 @@ function render(){
   if(S.tid&&!S.tenant&&ui.view!=="rede"){ main.innerHTML=`<div class="empty" style="padding-top:20vh">Abrindo o cliente…</div>`; return; }
   if(ui.cc&&ui.cc!=="matriz"&&ui.cc!=="lojas"&&S.lojas.length&&!lojaBy(ui.cc)) ui.cc="";
   if(S.role==="op"&&(ui.view==="receber"||ui.view==="pagar")) ui.view="painel";
-  const V={painel:vPainel,receber:()=>vContas("receita"),pagar:()=>vContas("despesa"),fluxo:vFluxo,dre:vDre,lancamentos:vLancamentos,cmv:vCmv,fornecedores:vFornecedores,agenda:vAgenda,lojas:vLojas,assinaturas:vAssinaturas,desempenho:vDesempenho,conciliacao:vConciliacao,usuarios:vUsuarios,config:vConfig,rede:vRede,chamados:vChamados,diario:vHistorico,historico:vHistorico,chat:vChat,envios:vEnvios,enviosrede:vEnviosRede,taxas:vTaxas,painelrede:vPainelRede,chamadosrede:vChamadosRede,planorede:vPlanoRede,equiperede:vEquipeRede,diariorede:vDiarioRede,meucad:vMeuCadastro}[ui.view];
+  const V={painel:vPainel,receber:()=>vContas("receita"),pagar:()=>vContas("despesa"),fluxo:vFluxo,dre:vDre,lancamentos:vLancamentos,cmv:vCmv,fornecedores:vFornecedores,agenda:vAgenda,lojas:vLojas,assinaturas:vAssinaturas,crm:vCrm,desempenho:vDesempenho,conciliacao:vConciliacao,usuarios:vUsuarios,config:vConfig,rede:vRede,chamados:vChamados,diario:vHistorico,historico:vHistorico,chat:vChat,envios:vEnvios,enviosrede:vEnviosRede,taxas:vTaxas,painelrede:vPainelRede,chamadosrede:vChamadosRede,planorede:vPlanoRede,equiperede:vEquipeRede,diariorede:vDiarioRede,meucad:vMeuCadastro}[ui.view];
   if(!V) ui.view="painel";
   main.innerHTML=(V||vPainel)()+RODAPE_LEGAL;
   if(ui.view==="lojas") bindMatriz();
@@ -4712,6 +4798,7 @@ function assinarRede(){
     UNSUB_REDE.push(vigiar("rede_diario",{cols:"id,data",ordem:["criado",false],limite:300},rows=>{ S.redeDiario=rows.map(r=>({...r.data,id:r.id})); if(!S.tid) render(); }));
   }
   UNSUB_REDE.push(vigiar("empresas_rede",{cols:"id,data"},rows=>{ S.empresas=rows.map(r=>({...r.data,id:r.id})).sort((a,b)=>String(a.nome).localeCompare(String(b.nome))); if(!S.tid) render(); }));
+  if(masterRede()){ crmBindDnD(); UNSUB_REDE.push(vigiar("crm_leads",{cols:"id,data",ordem:["criado",false],limite:1000},rows=>{ const novo=rows.map(r=>({...r.data,id:r.id})); const sig=JSON.stringify(novo); if(sig===S._crmSig) return; S._crmSig=sig; S.crm=novo; if(!S.tid) render(); else renderNav(); })); }
   if(masterRede()) UNSUB_REDE.push(vigiar("assinatura_cob",{cols:"id,tid,data",ordem:["criado",false],limite:2000},rows=>{ const novo=rows.map(r=>({...r.data,id:r.id,tid:r.tid,assin:true})); const sig=JSON.stringify(novo); if(sig===S._assSig) return; S._assSig=sig; S.assRede=novo; if(!S.tid) render(); }));
   if(ehBpo()) UNSUB_REDE.push(vigiar("conversas_bpo",{cols:"id,tid,data",ordem:["criado",false],limite:300},rows=>{ const novo=rows.map(r=>({...r.data,id:r.id,tid:r.tid})); const sig=JSON.stringify(novo); if(sig===S._convSig) return; S._convSig=sig; S.convRede=novo; if(!S.tid) render(); else renderNav(); }));
   if(ehBpo()||masterRede()) UNSUB_REDE.push(vigiar("cobrancas_bpo",{cols:"id,tid,data",ordem:["criado",false],limite:600},rows=>{ const novo=rows.map(r=>({...r.data,id:r.id,tid:r.tid})); const sig=JSON.stringify(novo); if(sig===S._cobSig) return; S._cobSig=sig; S.cobRede=novo; if(!S.tid) render(); }));
@@ -4771,7 +4858,7 @@ function setConn(){
   const t=$("#connTxt"), dot=$("#connDot"); if(!t) return;
   dot.className="dot "+(S.me?"on":"");
   const th=S.me ? `<b>${esc(S.me.name)}</b><br>${esc(PAPEIS[S.claims.papel]||"")}` : ""; if(t.dataset.h!==th){ t.innerHTML=th; t.dataset.h=th; }
-  const mb=$("#meBox"); if(mb){ const h=S.me?`<button class="lnk" data-act="trocar-senha">Trocar senha</button><button class="lnk" data-act="sair">Sair</button><div id="versaoApp" class="versao-app">versão 101 · 16/12/2026</div>`:""; if(mb.dataset.h!==h){ mb.innerHTML=h; mb.dataset.h=h; } }
+  const mb=$("#meBox"); if(mb){ const h=S.me?`<button class="lnk" data-act="trocar-senha">Trocar senha</button><button class="lnk" data-act="sair">Sair</button><div id="versaoApp" class="versao-app">versão 103 · 16/12/2026</div>`:""; if(mb.dataset.h!==h){ mb.innerHTML=h; mb.dataset.h=h; } }
   const tb=$("#tenantBox");
   if(tb){ if(plat()){ const ts=[...S.tenants].sort((a,b)=>tNome(a).localeCompare(tNome(b)));
       const html=S.tid?`<span class="tb-l">Você está no cliente</span><select id="tenSel" aria-label="Trocar de cliente">${ts.map(t=>opt(t.id,tNome(t),S.tid)).join("")}</select><button class="btn sm tb-back" data-act="voltar-rede">← Voltar à área master</button>`:`<span class="tb-l">Área master</span><span class="tb-sub">${esc(PAPEIS[S.claims.papel])}</span>`;
@@ -4793,7 +4880,7 @@ const ERR_SB=[[/invalid login credentials/i,"Login ou senha incorretos."],[/bann
 const ERR_AUTH={"auth/invalid-credential":"Login ou senha incorretos.","auth/wrong-password":"Login ou senha incorretos.","auth/user-not-found":"Login ou senha incorretos.","auth/invalid-email":"E-mail inválido.","auth/too-many-requests":"Muitas tentativas. Aguarde alguns minutos e tente de novo.","auth/user-disabled":"Este acesso foi desativado.","auth/network-request-failed":"Sem conexão com a internet.","auth/weak-password":"Senha fraca. Use pelo menos 8 caracteres com letras e números.","auth/requires-recent-login":"Por segurança, entre de novo antes de trocar a senha."};
 const errAuth = e => { const m=(e&&e.message)||""; const x=ERR_SB.find(([r])=>r.test(m)); return x?x[1]:(ERR_AUTH[e&&e.code]||msgErro(e)); };
 function telaLogin(msg){
-  if(!msg&&new URLSearchParams(location.search).get("novo")) msg="✓ Cadastro concluído! Entre com o seu CNPJ e a senha que você criou. Seu teste grátis de 30 dias já começou.";
+  if(!msg&&new URLSearchParams(location.search).get("novo")) msg="✓ Cadastro concluído! Entre com o seu CNPJ e a senha que você criou. A primeira cobrança do seu plano já está em Contas a pagar.";
   document.body.classList.add("auth");
   $("#authRoot").innerHTML=authCard(`<form id="fLogin" class="fcol" novalidate><h1>Entrar</h1>
     <div class="field"><label for="lgUser">CNPJ ou CPF</label><input id="lgUser" type="text" inputmode="numeric" autocomplete="username" placeholder="Somente números ou com pontuação" value="${esc((new URLSearchParams(location.search).get("login")||"").replace(/\D/g,""))}" autofocus></div>
@@ -5795,6 +5882,8 @@ document.addEventListener("click",async e=>{
     confirmBtn(a,`Confirmar: emitir ${ls.length} mensalidade(s)`,async()=>{ let n=0, er=0; for(const x of ls){ const {error}=await FB.sb.rpc("ass_emitir",{p_tid:x.t.id,p_comp:mes}); if(error) er++; else n++; }
       atualizarTabelas("assinatura_cob"); toast(`${n} mensalidade(s) emitida(s)${er?` · ${er} com erro`:""}`); }); return; }
   if(act==="ass-pagar"&&masterRede()){ const c=(S.assRede||[]).find(x=>x.id===id); if(c) assPagarModal(c); return; }
+  if(act==="crm-abrir"&&masterRede()){ crmModal((S.crm||[]).find(l=>l.id===id)); return; }
+  if(act==="crm-novo"&&masterRede()){ crmModal(null); return; }
   if(act==="ass-cancelar"&&masterRede()){ confirmBtn(a,"Confirmar cancelamento",()=>FB.sb.rpc("ass_cancelar",{p_id:id}).then(({error})=>{ if(error){ toast(msgErro(error)); return; } atualizarTabelas("assinatura_cob"); toast("Mensalidade cancelada"); })); return; }
   if(act==="ass-pdf"){ const c=(S.assRede||[]).find(x=>x.id===id); if(c) docCobranca({...c,assin:true},a.dataset.v); return; }
   if(act==="ass-baixar"){ const c=(S.assT||[]).find(x=>x.id===id); if(c) docCobranca({...c,assin:true},"cobranca"); return; }
