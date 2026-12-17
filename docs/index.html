@@ -4871,7 +4871,7 @@ function setConn(){
   const t=$("#connTxt"), dot=$("#connDot"); if(!t) return;
   dot.className="dot "+(S.me?"on":"");
   const th=S.me ? `<b>${esc(S.me.name)}</b><br>${esc(PAPEIS[S.claims.papel]||"")}` : ""; if(t.dataset.h!==th){ t.innerHTML=th; t.dataset.h=th; }
-  const mb=$("#meBox"); if(mb){ const h=S.me?`<button class="lnk" data-act="trocar-senha">Trocar senha</button><button class="lnk" data-act="sair">Sair</button><div id="versaoApp" class="versao-app">versão 108 · 17/12/2026</div>`:""; if(mb.dataset.h!==h){ mb.innerHTML=h; mb.dataset.h=h; } }
+  const mb=$("#meBox"); if(mb){ const h=S.me?`<button class="lnk" data-act="trocar-senha">Trocar senha</button><button class="lnk" data-act="sair">Sair</button><div id="versaoApp" class="versao-app">versão 109 · 17/12/2026</div>`:""; if(mb.dataset.h!==h){ mb.innerHTML=h; mb.dataset.h=h; } }
   const tb=$("#tenantBox");
   if(tb){ if(plat()){ const ts=[...S.tenants].sort((a,b)=>tNome(a).localeCompare(tNome(b)));
       const html=S.tid?`<span class="tb-l">Você está no cliente</span><select id="tenSel" aria-label="Trocar de cliente">${ts.map(t=>opt(t.id,tNome(t),S.tid)).join("")}</select><button class="btn sm tb-back" data-act="voltar-rede">← Voltar à área master</button>`:`<span class="tb-l">Área master</span><span class="tb-sub">${esc(PAPEIS[S.claims.papel])}</span>`;
@@ -4900,7 +4900,7 @@ function telaLogin(msg){
   document.body.classList.add("auth");
   const _demo=new URLSearchParams(location.search).get("demo");
   $("#authRoot").innerHTML=authCard(`<form id="fLogin" class="fcol" novalidate><h1>${_demo?"Demonstração do Fluxxu":"Entrar"}</h1>${_demo?'<p class="note" style="margin:-6px 0 4px">Acesso da equipe Fluxxu para apresentar o sistema. Entre com o login e a senha da demonstração.</p>':""}
-    <div class="field"><label for="lgUser">CNPJ ou CPF</label><input id="lgUser" type="text" inputmode="numeric" autocomplete="username" placeholder="Somente números ou com pontuação" value="${esc((new URLSearchParams(location.search).get("login")||"").replace(/\D/g,""))}" autofocus></div>
+    <div class="field"><label for="lgUser">${_demo?"Login da demonstração":"CNPJ ou CPF"}</label><input id="lgUser" type="text" inputmode="${_demo?"text":"numeric"}" autocomplete="username" autocapitalize="none" placeholder="${_demo?"Ex.: consultor":"Somente números ou com pontuação"}" value="${esc((new URLSearchParams(location.search).get("login")||"").replace(/\D/g,""))}" autofocus></div>
     <div class="field"><label for="lgPass">Senha</label><input id="lgPass" type="password" autocomplete="current-password"></div>
     <div class="err" id="lgErr" role="alert">${esc(msg||"")}</div>
     <button class="btn pri big" type="submit">Entrar</button>
@@ -4912,7 +4912,7 @@ function telaLogin(msg){
       if(_demo&&!/@demo\.fluxxu\.com\.br$/i.test(String(email||""))){ err.textContent="Este login não é de demonstração. Use um acesso criado no admin, em Clientes → Acessos (linha da conta demo)."; b.disabled=false; b.textContent="Entrar"; return; }
       const {error}=await FB.sb.auth.signInWithPassword({email,password:pass}); if(error) throw error; }
     catch(ex){ err.textContent=errAuth(ex); b.disabled=false; b.textContent="Entrar"; } });
-  if(_demo){ const q=$("#lgEsq"); if(q) q.hidden=true; const l=document.querySelector('label[for="lgUser"]'); if(l) l.textContent="Usuário da demonstração"; const i=$("#lgUser"); if(i){ i.setAttribute("inputmode","text"); i.placeholder="Ex.: demo"; } }
+  if(_demo){ const q=$("#lgEsq"); if(q) q.hidden=true; }
   $("#lgEsq").onclick=()=>telaEsqueci($("#lgUser").value);
 }
 function telaEsqueci(pre){
