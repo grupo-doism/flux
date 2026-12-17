@@ -2314,13 +2314,15 @@ function painelCobrancas(){
     :'<div class="empty">Nenhuma cobrança emitida ainda. Use “Emitir cobrança” na coluna BPO financeiro.</div>'}</div>`;
 }
 /* ---------- plano do cliente (pelo número de lojas ativas) ---------- */
-const PLANOS={trimestral:{nome:"Trimestral",meses:3,v1:45000,vl:45000,lim:null,per:"por trimestre"},anual:{nome:"Anual",meses:12,v1:150000,vl:120000,lim:null,per:"por ano"},full:{nome:"Full",meses:1,v1:200000,vl:0,lim:20,per:"por mês"}};
+const PLANOS={one:{nome:"ONE",lim:1,min:1,preco:6990},five:{nome:"FIVE",lim:5,min:2,preco:5990},ten:{nome:"TEN",lim:10,min:6,preco:4990}};
+const CICLOS={trimestral:{nome:"trimestral",meses:3,fator:3,per:"por trimestre"},anual:{nome:"anual",meses:12,fator:10,per:"por ano"}};
 function planoCliente(nLojas,ten){ ten=ten||S.tenant||{}; const n=nLojas!=null?nLojas:lojasCmv().length; const a=ten.assinatura||{};
-  const pl=PLANOS[a.plano]?a.plano:"anual", T=PLANOS[pl], pe=a.precoEspecial||null, v1=pe&&+pe.v1||T.v1, vl=pe&&pe.vl!=null?+pe.vl:T.vl, dia=+a.dia||10, lj=Math.max(1,n);
-  const valor=pl==="full"?v1:v1+(lj-1)*vl;
+  const pl=PLANOS[a.plano]?a.plano:"one", T=PLANOS[pl], ci=a.ciclo==="anual"?"anual":"trimestral", C=CICLOS[ci], pe=a.precoEspecial||null;
+  const preco=pe&&+pe.preco||T.preco, dia=+a.dia||10, lj=Math.max(1,n), cob=Math.max(lj,T.min), valor=cob*preco*C.fator;
+  const isento=!!(ten.demo||a.isento), limLojas=isento?null:(a.limiteLojas!=null&&a.limiteLojas!==""?+a.limiteLojas:T.lim);
   const lim=(ten.limiteColab!=null&&ten.limiteColab!=="")?+ten.limiteColab:null;
-  return {plano:pl,nome:T.nome,meses:T.meses,per:T.per,limLojas:T.lim,excede:T.lim!=null&&lj>T.lim,especial:!!pe,lim,lojas:n,valorPrimeira:v1,valorLoja:vl,dia,valor,mensal:Math.round(valor/T.meses)}; }
-const precoPlano = (P,n) => { const lj=Math.max(1,n); return P.plano==="full"?`${fmt(P.valorPrimeira)}/mês · até ${P.limLojas} ${voc().uns.toLowerCase()}`:P.plano==="trimestral"?`${lj} × ${fmt(P.valorPrimeira)} por trimestre`:`1ª ${voc().un.toLowerCase()} ${fmt(P.valorPrimeira)}/ano${lj>1?` + ${lj-1} × ${fmt(P.valorLoja)}/ano`:""}`; };
+  return {plano:pl,ciclo:ci,nome:`${T.nome} ${C.nome}`,nomeCurto:T.nome,meses:C.meses,per:C.per,limLojas,limPlano:T.lim,limExtra:!isento&&a.limiteLojas!=null&&+a.limiteLojas!==T.lim,excede:limLojas!=null&&lj>limLojas,especial:!!pe,isento,lim,lojas:n,lojasCobradas:cob,minimo:T.min,preco,dia,valor,mensal:Math.round(valor/C.meses)}; }
+const precoPlano = (P,n) => `${P.lojasCobradas>Math.max(1,n)?`mínimo de ${P.lojasCobradas} no ${P.nomeCurto}: ${P.lojasCobradas}`:Math.max(1,n)} × ${fmt(P.preco)} por ${voc().un.toLowerCase()}/mês × ${P.ciclo==="anual"?"10 meses (anual)":"3 meses"}`;
 const cobCobre = (cobs,mes) => cobs.find(c=>c.status!=="cancelada"&&c.competencia<=mes&&addMonths(c.competencia,(+c.meses||(c.plano==="anual"?12:1))-1)>=mes);
 const colabsAtivos = () => (S.usr||[]).filter(u=>u.perfil!=="master"&&u.ativo!==false).length;
 /* ---------- conversa entre cliente e BPO (antes do contrato) ---------- */
@@ -2880,7 +2882,7 @@ function vAssinaturas(){
   const mrr=L.filter(x=>!x.bloq).reduce((a,x)=>a+x.P.mensal,0), aberto=L.reduce((a,x)=>a+x.aberto,0);
   const semMes=L.filter(x=>!x.bloq&&x.t.ativo!==false&&!x.anualAte&&!x.cobs.some(c=>c.competencia===mes)&&!(x.trial&&mes<x.trial.slice(0,7)));
   const SIT={emdia:["Em dia","st-pago"],teste:["Em teste","st-aberto"],atraso:["Em atraso","st-vence"],bloq:["Bloqueado","st-vencido"]};
-  return header("Assinaturas","Planos: Trimestral (R$ 450 por unidade a cada 3 meses), Anual (R$ 1.500 + R$ 1.200 por unidade adicional, por ano) e Full (R$ 2.000/mês até 20 unidades). Cada cobrança cobre o período do plano. Ativou unidade, a próxima cobrança já sai reajustada. Com 60 dias de atraso o acesso é bloqueado; pagou, libera.","")
+  return header("Assinaturas","Planos: ONE (1 unidade, R$ 69,90 por unidade/mês), FIVE (até 5, R$ 59,90) e TEN (até 10, R$ 49,90). Trimestral cobra 3 meses; anual cobra 10 e cobre 12. Acima de 10 unidades: preço e limite combinados. Com 60 dias de atraso o acesso é bloqueado; pagou, libera.","")
    + `<div class="stats-row" style="margin-bottom:14px"><div><small>Receita mensal (clientes ativos)</small><b class="tipo-r">${fmt(mrr)}</b></div><div><small>Em aberto</small><b>${fmt(aberto)}</b></div>
       <div><small>Em dia</small><b class="pos">${L.filter(x=>x.situ==="emdia").length}</b></div><div><small>Em teste grátis</small><b>${L.filter(x=>x.situ==="teste").length}</b></div><div><small>Em atraso</small><b>${L.filter(x=>x.situ==="atraso").length}</b></div><div><small>Bloqueados</small><b class="${L.some(x=>x.bloq)?"neg":""}">${L.filter(x=>x.bloq).length}</b></div></div>`
    + `<div class="toolbar"><div class="seg">${[["todos","Todos"],["emdia","Em dia"],["teste","Em teste"],["atraso","Em atraso"],["bloq","Bloqueados"]].map(([k,t])=>`<button data-act="ass-f" data-v="${k}" aria-pressed="${f===k}">${t}</button>`).join("")}</div>
@@ -2889,7 +2891,7 @@ function vAssinaturas(){
    + `<div class="panel"><div class="tbl-wrap"><table><thead><tr><th>Cliente</th><th>Plano</th><th class="r">Unidades ativas</th><th class="r">Valor</th><th>Vence</th><th>${esc(mlabel(mes))}</th><th class="r">Em aberto</th><th>Situação</th><th></th></tr></thead><tbody>
      ${vis.map(x=>{ const t=x.t, P=x.P, cm=x.cobs.find(c=>c.competencia===mes); const [st,cl]=SIT[x.situ];
        return `<tr><td><b>${esc(tNome(t))}</b><div class="meta">${esc((TIPOS_NEG[t.tipoNegocio]||TIPOS_NEG.mercado).nome)}</div></td>
-       <td>${P.nome}${P.especial?' <span class="tag">preço especial</span>':""}<div class="meta">${esc(precoPlano(P,+t.nLojasAtivas||0))}</div>${x.anualAte?`<div class="meta pos">coberto até ${mlabel(x.anualAte)}</div>`:""}${P.excede?`<div class="meta neg">passa de ${P.limLojas} ${voc().uns.toLowerCase()}</div>`:""}</td><td class="r num">${+t.nLojasAtivas||0}</td>
+       <td>${P.nome}${P.especial?' <span class="tag">preço especial</span>':""}<div class="meta">${esc(precoPlano(P,+t.nLojasAtivas||0))}</div><div class="meta">limite: ${P.limLojas==null?"sem limite":P.limLojas+" "+voc().uns.toLowerCase()}${P.limExtra?" (liberado)":""}</div>${x.anualAte?`<div class="meta pos">coberto até ${mlabel(x.anualAte)}</div>`:""}${P.excede?`<div class="meta neg">passa de ${P.limLojas} ${voc().uns.toLowerCase()}</div>`:""}</td><td class="r num">${+t.nLojasAtivas||0}</td>
        <td class="r num"><b>${fmt(P.valor)}</b><div class="meta">${P.per}</div></td><td>dia ${P.dia}</td>
        <td>${cm?(cm.status==="paga"?`<span class="pill st-pago">Paga ${dBR(cm.pagaEm)}</span>`:`<span class="pill st-vence">Emitida · vence ${dBR(cm.venc)}</span>`):'<span class="note">—</span>'}</td>
        <td class="r num">${x.aberto?fmt(x.aberto):"—"}${x.atraso?`<div class="meta neg">${x.atraso} dia(s) de atraso${x.bloq?"":` · bloqueia em ${dBR(addDays(x.venc,60))}`}</div>`:""}</td>
@@ -2898,20 +2900,25 @@ function vAssinaturas(){
          ${cm?`<button class="icon-btn" data-act="ass-pdf" data-id="${cm.id}" data-v="${cm.status==="paga"?"recibo":"cobranca"}">${cm.status==="paga"?"Recibo":"Cobrança"}</button>`:""}${cm&&cm.status==="emitida"?`<button class="icon-btn" data-act="ass-cancelar" data-id="${cm.id}">Cancelar</button>`:""}<button class="icon-btn" data-act="ass-config" data-id="${t.id}">Plano</button></td></tr>`; }).join("")||'<tr><td colspan="9" class="empty">Nenhum cliente.</td></tr>'}
      </tbody></table></div></div>`;
 }
-function assConfigModal(t){ const a=t.assinatura||{};
+function assConfigModal(t){ const a=t.assinatura||{}; const P=planoCliente(+t.nLojasAtivas||0,t);
   openModal(`<h2>Plano de ${esc(tNome(t))}</h2><form id="fAss" class="fcol" novalidate>
-    <div class="row"><div class="field"><label for="asP">Plano</label><select id="asP">${Object.entries(PLANOS).map(([k,T])=>opt(k,`${T.nome} — ${k==="full"?`${fmt(T.v1)}/mês até ${T.lim} unid.`:k==="trimestral"?`${fmt(T.v1)} por unidade/trimestre`:`${fmt(T.v1)}/ano + ${fmt(T.vl)}/ano por adicional`}`,PLANOS[a.plano]?a.plano:"anual")).join("")}</select></div>
+    <div class="row"><div class="field"><label for="asP">Plano</label><select id="asP">${Object.entries(PLANOS).map(([k,T])=>opt(k,`${T.nome} — ${T.min>1?`${T.min} a `:"até "}${T.lim} unid. · ${fmt(T.preco)} por unid./mês`,P.plano)).join("")}</select></div>
+      <div class="field"><label for="asC">Cobrança</label><select id="asC">${opt("trimestral","Trimestral (cobra 3 meses)",P.ciclo)}${opt("anual","Anual (cobra 10 meses, cobre 12)",P.ciclo)}</select></div>
       <div class="field"><label for="asD">Vence todo dia</label><input id="asD" type="number" min="1" max="28" value="${+a.dia||10}"></div></div>
-    <label class="chkline"><input type="checkbox" id="asEsp" ${a.precoEspecial?"checked":""}> Preço especial para este cliente (desconto)</label>
-    <div class="row" id="asEspBox" ${a.precoEspecial?"":"hidden"}><div class="field"><label for="asV1">1ª unidade (valor por período do plano)</label><input id="asV1" inputmode="decimal" value="${a.precoEspecial?moneyIn(+a.precoEspecial.v1):""}"></div>
-      <div class="field"><label for="asV">Cada unidade adicional (por período)</label><input id="asV" inputmode="decimal" value="${a.precoEspecial?moneyIn(+a.precoEspecial.vl):""}"></div></div>
-    <p class="note">${+t.nLojasAtivas||0} unidade(s) ativa(s) hoje. Trimestral: cada cobrança cobre 3 meses · Anual: 12 meses · Full: 1 mês, até 20 unidades. O valor é recalculado a cada emissão pelo número de unidades ativas.</p>
+    <div class="row"><div class="field"><label for="asL">Limite de unidades ativas</label><input id="asL" type="number" min="1" max="999" value="${P.limLojas!=null?P.limLojas:""}"><span class="note" id="asLn"></span></div></div>
+    <label class="chkline"><input type="checkbox" id="asEsp" ${a.precoEspecial?"checked":""}> Preço especial para este cliente (por unidade/mês)</label>
+    <div class="row" id="asEspBox" ${a.precoEspecial?"":"hidden"}><div class="field"><label for="asV">Valor por unidade/mês</label><input id="asV" inputmode="decimal" value="${a.precoEspecial?moneyIn(+a.precoEspecial.preco):""}"></div></div>
+    <p class="note">${+t.nLojasAtivas||0} unidade(s) ativa(s) hoje. O cliente não consegue ativar unidades além do limite; para liberar mais, aumente o limite aqui. Acima de 10 unidades, use o TEN com limite maior e, se combinado, preço especial.</p>
     <div class="err" id="asErr" role="alert"></div>
     <div class="foot"><div></div><div><button type="button" class="btn" data-close>Cancelar</button><button type="submit" class="btn pri">Salvar</button></div></div></form>`,false,()=>{
+    const nota=()=>{ const T=PLANOS[$("#asP").value]; const v=+$("#asL").value||T.lim; $("#asLn").textContent=v===T.lim?`padrão do ${T.nome}`:v>T.lim?`liberado além do padrão do ${T.nome} (${T.lim})`:`abaixo do padrão do ${T.nome} (${T.lim})`; };
+    let limTocado=false; $("#asL").addEventListener("input",()=>{ limTocado=true; nota(); });
+    $("#asP").addEventListener("change",()=>{ if(!limTocado) $("#asL").value=PLANOS[$("#asP").value].lim; nota(); }); nota();
     $("#asEsp").addEventListener("change",e=>{ $("#asEspBox").hidden=!e.target.checked; });
-    $("#fAss").addEventListener("submit",async ev=>{ ev.preventDefault(); const esp=$("#asEsp").checked; let v=null, v1=null;
-      if(esp){ v=parseMoney($("#asV").value||""); v1=parseMoney($("#asV1").value||""); if(!(v1>0)||!(v>=0)){ $("#asErr").textContent="Informe os valores do preço especial."; return; } }
-      const {error}=await FB.sb.rpc("ass_definir",{p_tid:t.id,p_plano:$("#asP").value,p_valor_loja:v,p_dia:+$("#asD").value||10,p_valor_primeira:v1});
+    $("#fAss").addEventListener("submit",async ev=>{ ev.preventDefault(); const esp=$("#asEsp").checked; let v=null;
+      if(esp){ v=parseMoney($("#asV").value||""); if(!(v>0)){ $("#asErr").textContent="Informe o valor do preço especial."; return; } }
+      const lim=+$("#asL").value||null; if(lim!=null&&lim<(+t.nLojasAtivas||0)){ $("#asErr").textContent=`O cliente já tem ${+t.nLojasAtivas||0} unidade(s) ativa(s). O limite não pode ser menor.`; return; }
+      const {error}=await FB.sb.rpc("ass_definir",{p_tid:t.id,p_plano:$("#asP").value,p_ciclo:$("#asC").value,p_limite:lim,p_dia:+$("#asD").value||10,p_preco:v});
       if(error){ $("#asErr").textContent=msgErro(error); return; } closeModal(); atualizarTabelas("tenants"); toast("Plano salvo"); }); },"all");
 }
 function assPagarModal(c){
@@ -3143,10 +3150,14 @@ function vLojasLista(){
 function vLojas(){
   const vis=ui.lojasVis||"lista";
   const abas=`<div class="seg" style="margin:0 0 14px">${[["lista","Lista e dados da empresa"],["kanban","Kanban"],["mapa","Mapa"],["equip","Equipamentos"]].map(([k,t])=>`<button data-act="lojas-vis" data-v="${k}" aria-pressed="${vis===k}">${t}</button>`).join("")}</div>`;
-  if(vis==="lista"){ const h=vLojasLista(); const k=h.indexOf('<div class="grid g2e">'); return k>0?h.slice(0,k)+abas+h.slice(k):abas+h; }
+  const LL=limiteLojasHTML();
+  if(vis==="lista"){ const h=vLojasLista(); const k=h.indexOf('<div class="grid g2e">'); return k>0?h.slice(0,k)+LL+abas+h.slice(k):LL+abas+h; }
   const topo=header(voc().uns,`Acompanhe o funil de expansão: oportunidades, prospecção, ${voc().uns.toLowerCase()} ativas, perdidas e inativas.`,vis==="equip"?(isAdm()||obsTenant()?`<button class="btn pri" data-act="equip-novo">+ Novo equipamento</button>`:""):isAdm()?`<button class="btn pri" data-act="new-loja">+ Nova ${voc().un.toLowerCase()}</button>`:obsTenant()?`<button class="btn pri" data-act="kb-nova" data-st="oportunidade">+ Nova oportunidade</button>`:"")+banners()+abas;
-  return topo+(vis==="kanban"?kanbanLojas():vis==="equip"?vEquip():mapaLojasHTML());
+  return topo+LL+(vis==="kanban"?kanbanLojas():vis==="equip"?vEquip():mapaLojasHTML());
 }
+function limiteLojasHTML(){ if(plat()&&!S.tid) return ""; const PL=planoCliente(); if(PL.limLojas==null) return "";
+  const at=lojasCmv().length, cheio=at>=PL.limLojas;
+  return `<div class="plano-faixa ${cheio?"cheio":""}" style="margin:0 0 14px"><span>Plano <b>${esc(PL.nome)}</b>: <b>${at}</b> de <b>${PL.limLojas}</b> ${voc().uns.toLowerCase()} ativa(s).${cheio?` O limite do seu plano foi atingido: para ativar ${voc().uns.toLowerCase()} novas, peça a liberação à equipe Fluxxu.`:""}</span>${cheio&&(masterFranq()||obsTenant())?`<button class="btn sm pri" data-act="pedir-lojas">Pedir mais ${voc().uns.toLowerCase()}</button>`:""}</div>`; }
 function kanbanLojas(){
   const ed=isAdm(), obs=obsTenant();
   const bases=lojasOrd().filter(l=>lojaStatus(l)==="base");
@@ -4858,7 +4869,7 @@ function setConn(){
   const t=$("#connTxt"), dot=$("#connDot"); if(!t) return;
   dot.className="dot "+(S.me?"on":"");
   const th=S.me ? `<b>${esc(S.me.name)}</b><br>${esc(PAPEIS[S.claims.papel]||"")}` : ""; if(t.dataset.h!==th){ t.innerHTML=th; t.dataset.h=th; }
-  const mb=$("#meBox"); if(mb){ const h=S.me?`<button class="lnk" data-act="trocar-senha">Trocar senha</button><button class="lnk" data-act="sair">Sair</button><div id="versaoApp" class="versao-app">versão 104 · 17/12/2026</div>`:""; if(mb.dataset.h!==h){ mb.innerHTML=h; mb.dataset.h=h; } }
+  const mb=$("#meBox"); if(mb){ const h=S.me?`<button class="lnk" data-act="trocar-senha">Trocar senha</button><button class="lnk" data-act="sair">Sair</button><div id="versaoApp" class="versao-app">versão 105 · 17/12/2026</div>`:""; if(mb.dataset.h!==h){ mb.innerHTML=h; mb.dataset.h=h; } }
   const tb=$("#tenantBox");
   if(tb){ if(plat()){ const ts=[...S.tenants].sort((a,b)=>tNome(a).localeCompare(tNome(b)));
       const html=S.tid?`<span class="tb-l">Você está no cliente</span><select id="tenSel" aria-label="Trocar de cliente">${ts.map(t=>opt(t.id,tNome(t),S.tid)).join("")}</select><button class="btn sm tb-back" data-act="voltar-rede">← Voltar à área master</button>`:`<span class="tb-l">Área master</span><span class="tb-sub">${esc(PAPEIS[S.claims.papel])}</span>`;
@@ -5670,7 +5681,7 @@ function vUsuarios(){
   const us=[...S.usr].sort((a,b)=>(a.perfil==="master"?0:1)-(b.perfil==="master"?0:1)||(a.nome||"").localeCompare(b.nome||""));
   const PL=planoCliente(), nC=colabsAtivos(), cheio=PL.lim!=null&&nC>=PL.lim;
   return header("Usuários","Colaboradores deste cliente. Cada um entra com o próprio CPF e senha, e só vê as telas que o master liberar.",g&&!cheio?`<button class="btn pri" data-act="novo-usuario">+ Novo colaborador</button>`:"")
-   + banners() + `<div class="plano-faixa ${cheio?"cheio":""}"><span>Assinatura Fluxxu <b>${PL.nome}</b> · ${Math.max(1,PL.lojas)} ${voc().un.toLowerCase()}(s) ativa(s): ${esc(precoPlano(PL,PL.lojas))} = <b>${fmt(PL.valor)} ${PL.per}</b>${PL.excede?` · <b>passa do limite de ${PL.limLojas}</b>`:""} · vence todo dia ${PL.dia}${S.tenant&&S.tenant.assinatura&&S.tenant.assinatura.trialAte>=HOJE?` · <b>teste grátis até ${dBR(S.tenant.assinatura.trialAte)}</b>`:""} · <b>${nC}</b> colaborador(es)${PL.lim!=null?` de ${PL.lim}`:""}</span>${cheio?'<span>Limite de colaboradores combinado com a equipe Fluxxu atingido.</span>':""}${masterFranq()?Object.keys(PLANOS).filter(k=>k!==PL.plano).map(k=>{ const Q=planoCliente(PL.lojas,{...S.tenant,assinatura:{...(S.tenant&&S.tenant.assinatura||{}),plano:k,precoEspecial:null}}); return `<button class="btn sm" data-act="plano-trocar" data-v="${k}" ${Q.excede?"disabled":""}>Mudar para ${Q.nome}: ${fmt(Q.valor)} ${Q.per}</button>`; }).join(""):""}</div>` + painelBpoUsuario()
+   + banners() + `<div class="plano-faixa ${cheio?"cheio":""}"><span>Assinatura Fluxxu <b>${PL.nome}</b> · ${Math.max(1,PL.lojas)} ${voc().un.toLowerCase()}(s) ativa(s): ${esc(precoPlano(PL,PL.lojas))} = <b>${fmt(PL.valor)} ${PL.per}</b>${PL.limLojas!=null?` · limite de <b>${PL.limLojas}</b> ${voc().uns.toLowerCase()}`:""}${PL.excede?` · <b>passa do limite</b>`:""} · vence todo dia ${PL.dia}${S.tenant&&S.tenant.assinatura&&S.tenant.assinatura.trialAte>=HOJE?` · <b>teste grátis até ${dBR(S.tenant.assinatura.trialAte)}</b>`:""} · <b>${nC}</b> colaborador(es)${PL.lim!=null?` de ${PL.lim}`:""}</span>${cheio?'<span>Limite de colaboradores combinado com a equipe Fluxxu atingido.</span>':""}${masterFranq()&&!PL.isento?[].concat(...Object.keys(PLANOS).map(k=>["trimestral","anual"].map(c=>[k,c]))).filter(([k,c])=>!(k===PL.plano&&c===PL.ciclo)).map(([k,c])=>{ const Q=planoCliente(PL.lojas,{...S.tenant,assinatura:{...(S.tenant&&S.tenant.assinatura||{}),plano:k,ciclo:c,precoEspecial:null,limiteLojas:null}}); return `<button class="btn sm" data-act="plano-trocar" data-v="${k}" data-c="${c}" ${Q.excede?"disabled":""} title="${Q.excede?`O ${Q.nomeCurto} permite até ${Q.limLojas} unidade(s)`:""}">${Q.nome}: ${fmt(Q.valor)} ${Q.per}</button>`; }).join(""):""}</div>` + painelBpoUsuario()
    + `<div class="tbl-wrap"><table class="usr-tab"><thead><tr><th>Nome</th><th>Login (CPF/CNPJ)</th><th>Contato</th><th>Aniversário</th><th>Acessos</th><th>Situação</th><th></th></tr></thead><tbody>
      ${us.map(u=>{ const eu=u.id===S.me.id; return `<tr>
        <td><div class="desc">${esc(u.nome||"")}${eu?' <span class="note">(você)</span>':""}</div><div class="meta">${esc(PAPEIS[u.perfil]||u.perfil||"")}</div></td>
@@ -5907,8 +5918,8 @@ document.addEventListener("click",async e=>{
   if(act==="manut-hist"){ const e_=(S.equip||[]).find(x=>x.id===id); if(e_) manutHist(e_); return; }
   if(act==="des-ord"){ const k=a.dataset.k; if(ui.desOrd===k) ui.desDir=ui.desDir==="asc"?"desc":"asc"; else { ui.desOrd=k; ui.desDir=k==="nome"?"asc":"desc"; } render(); return; }
   if(act==="ass-f"){ ui.assF=a.dataset.v; render(); return; }
-  if(act==="plano-trocar"&&masterFranq()){ const pl=a.dataset.v; const Q=planoCliente(null,{...S.tenant,assinatura:{...(S.tenant&&S.tenant.assinatura||{}),plano:pl,precoEspecial:null}});
-    confirmBtn(a,`Confirmar ${Q.nome}: ${fmt(Q.valor)} ${Q.per}`,async()=>{ const {error}=await FB.sb.rpc("ass_escolher_plano",{p_tid:S.tid,p_plano:pl}); if(error){ toast(msgErro(error)); return; } atualizarTabelas("tenants","diario"); toast(`Plano ${Q.nome} escolhido — vale a partir da próxima cobrança`); }); return; }
+  if(act==="plano-trocar"&&masterFranq()){ const pl=a.dataset.v, ci=a.dataset.c||"trimestral"; const Q=planoCliente(null,{...S.tenant,assinatura:{...(S.tenant&&S.tenant.assinatura||{}),plano:pl,ciclo:ci,precoEspecial:null,limiteLojas:null}});
+    confirmBtn(a,`Confirmar ${Q.nome}: ${fmt(Q.valor)} ${Q.per}`,async()=>{ const {error}=await FB.sb.rpc("ass_escolher_plano",{p_tid:S.tid,p_plano:pl,p_ciclo:ci}); if(error){ toast(msgErro(error)); return; } atualizarTabelas("tenants","diario"); toast(`Plano ${Q.nome} escolhido — vale a partir da próxima cobrança`); }); return; }
   if(act==="ass-config"&&masterRede()){ const t=(S.tenants||[]).find(x=>x.id===id); if(t) assConfigModal(t); return; }
   if(act==="ass-emitir"&&masterRede()){ const mes=ui.assMes||mkey(HOJE); a.disabled=true; FB.sb.rpc("ass_emitir",{p_tid:id,p_comp:mes}).then(async({data,error})=>{ a.disabled=false; if(error){ toast(msgErro(error)); return; }
       atualizarTabelas("assinatura_cob"); toast("Mensalidade emitida — o cliente já foi avisado no sistema dele"); const {data:row}=await FB.sb.from("assinatura_cob").select("id,tid,data").eq("id",data).single(); if(row) docCobranca({...row.data,id:row.id,tid:row.tid,assin:true},"cobranca"); }); return; }
@@ -5964,6 +5975,7 @@ document.addEventListener("click",async e=>{
   if(act==="cmv-excluir"&&isAdm()){ const d=(S.div||[]).find(x=>x.id===id); if(d) confirmBtn(a,"Confirmar exclusão",()=>del("div",d.id).then(()=>{ atualizarTabelas("divisoes"); toast("Rateio excluído"); }).catch(()=>{})); return; }
   if(act==="ch-sel"){ ui.chSel = ui.chSel===id ? null : id; render(); return; }   // clicar de novo fecha a conversa
   if(act==="ch-filtro"){ ui.chFiltro=a.dataset.v; render(); return; }
+  if(act==="pedir-lojas"){ novoChamadoFr(S.tid||null); const PL=planoCliente(); setTimeout(()=>{ const as=$("#ncA"), d=$("#ncD"); if(as) as.value=`Liberar mais ${voc().uns.toLowerCase()} no plano`; if(d) d.value=`Hoje tenho ${lojasCmv().length} ${voc().uns.toLowerCase()} ativa(s) e o meu plano ${PL.nome} permite ${PL.limLojas}. Quero liberar mais: quantas? `; if(d) d.focus(); },50); return; }
   if(act==="ch-novo"&&(masterFranq()||obsTenant()||S.claims.papel==="observador")){ novoChamadoFr(S.tid||null); return; }
   if(act==="ch-aceitar2"&&(()=>{ const c=chamadoPor(id); return c&&souAtCh(c); })()){ rpcCh("ch_aceitar",{p_id:id},"Chamado aceito — atendimento iniciado",a).then(ok=>{ if(ok) ui.chFiltro="atendimento"; }); return; }
   if(act==="ch-cancelar2"){ confirmBtn(a,"Confirmar cancelamento",()=>rpcCh("ch_encerrar",{p_id:id,p_nota:null,p_comentario:""},"Chamado cancelado",a)); return; }
