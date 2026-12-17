@@ -4871,7 +4871,7 @@ function setConn(){
   const t=$("#connTxt"), dot=$("#connDot"); if(!t) return;
   dot.className="dot "+(S.me?"on":"");
   const th=S.me ? `<b>${esc(S.me.name)}</b><br>${esc(PAPEIS[S.claims.papel]||"")}` : ""; if(t.dataset.h!==th){ t.innerHTML=th; t.dataset.h=th; }
-  const mb=$("#meBox"); if(mb){ const h=S.me?`<button class="lnk" data-act="trocar-senha">Trocar senha</button><button class="lnk" data-act="sair">Sair</button><div id="versaoApp" class="versao-app">versão 107 · 17/12/2026</div>`:""; if(mb.dataset.h!==h){ mb.innerHTML=h; mb.dataset.h=h; } }
+  const mb=$("#meBox"); if(mb){ const h=S.me?`<button class="lnk" data-act="trocar-senha">Trocar senha</button><button class="lnk" data-act="sair">Sair</button><div id="versaoApp" class="versao-app">versão 108 · 17/12/2026</div>`:""; if(mb.dataset.h!==h){ mb.innerHTML=h; mb.dataset.h=h; } }
   const tb=$("#tenantBox");
   if(tb){ if(plat()){ const ts=[...S.tenants].sort((a,b)=>tNome(a).localeCompare(tNome(b)));
       const html=S.tid?`<span class="tb-l">Você está no cliente</span><select id="tenSel" aria-label="Trocar de cliente">${ts.map(t=>opt(t.id,tNome(t),S.tid)).join("")}</select><button class="btn sm tb-back" data-act="voltar-rede">← Voltar à área master</button>`:`<span class="tb-l">Área master</span><span class="tb-sub">${esc(PAPEIS[S.claims.papel])}</span>`;
@@ -4886,7 +4886,10 @@ function telaAviso(t,msg,sair){ document.body.classList.add("auth"); $("#authRoo
 async function resolverEmail(login){
   login=String(login||"").trim(); if(!login) throw new Error("Informe o CNPJ ou CPF.");
   if(login.includes("@")) return login;
-  const d=digitos(login); if(d.length!==11&&d.length!==14) throw new Error("Digite um CNPJ (14 dígitos) ou um CPF (11 dígitos).");
+  const d=digitos(login);
+  if(new URLSearchParams(location.search).get("demo")&&!(/^[\d.\-\/ ]+$/.test(login)&&(d.length===11||d.length===14))){
+    const {data,error}=await FB.sb.functions.invoke("admin",{body:{acao:"resolverDemo",login}}); if(error) throw new Error("Não foi possível verificar o login.");
+    if(!data||!data.ok) throw new Error((data&&data.erro)||"Login da demonstração não encontrado."); return data.email; } if(d.length!==11&&d.length!==14) throw new Error("Digite um CNPJ (14 dígitos) ou um CPF (11 dígitos).");
   const r=await chamar("resolverLogin",{login:d}); return r.email;
 }
 const ERR_SB=[[/invalid login credentials/i,"Login ou senha incorretos."],[/banned/i,"Este acesso foi desativado."],[/rate limit|too many|security purposes/i,"Muitas tentativas. Aguarde alguns minutos e tente de novo."],[/should be different/i,"A nova senha precisa ser diferente da atual."],[/password should be at least|weak/i,"Senha fraca. Use pelo menos 8 caracteres com letras e números."],[/failed to fetch|network/i,"Sem conexão com a internet."],[/email not confirmed/i,"E-mail ainda não confirmado."]];
@@ -4909,7 +4912,7 @@ function telaLogin(msg){
       if(_demo&&!/@demo\.fluxxu\.com\.br$/i.test(String(email||""))){ err.textContent="Este login não é de demonstração. Use um acesso criado no admin, em Clientes → Acessos (linha da conta demo)."; b.disabled=false; b.textContent="Entrar"; return; }
       const {error}=await FB.sb.auth.signInWithPassword({email,password:pass}); if(error) throw error; }
     catch(ex){ err.textContent=errAuth(ex); b.disabled=false; b.textContent="Entrar"; } });
-  if(_demo){ const q=$("#lgEsq"); if(q) q.hidden=true; const l=document.querySelector('label[for="lgUser"]'); if(l) l.textContent="Login da demonstração"; }
+  if(_demo){ const q=$("#lgEsq"); if(q) q.hidden=true; const l=document.querySelector('label[for="lgUser"]'); if(l) l.textContent="Usuário da demonstração"; const i=$("#lgUser"); if(i){ i.setAttribute("inputmode","text"); i.placeholder="Ex.: demo"; } }
   $("#lgEsq").onclick=()=>telaEsqueci($("#lgUser").value);
 }
 function telaEsqueci(pre){
@@ -5004,7 +5007,7 @@ function vRede(){
 }
 function vEquipeRede(){
   const eq=[...S.redeEquipe].sort((a,b)=>(a.papel||"").localeCompare(b.papel||"")||(a.nome||"").localeCompare(b.nome||""));
-  return header("Equipe da rede","Acessos da equipe Fluxxu: masters da rede, observadores e BPO financeiro. Clique em Editar para mudar dados ou perfil de um membro.",`<button class="btn" data-act="nova-conta-rede" data-papel="observador">+ Observador</button><button class="btn pri" data-act="nova-conta-rede" data-papel="master_rede">+ Master da rede</button>`)
+  return header("Equipe da rede","Acessos da equipe Fluxxu: masters da rede, observadores e BPO financeiro. Clique em Editar para mudar dados ou perfil de um membro.",`<button class="btn" data-act="demoeq-novo">+ Acesso demo</button> <button class="btn" data-act="nova-conta-rede" data-papel="observador">+ Observador</button><button class="btn pri" data-act="nova-conta-rede" data-papel="master_rede">+ Master da rede</button>`)
    + `<div class="tbl-wrap"><table><thead><tr><th>Nome</th><th>Login</th><th>E-mail de recuperação</th><th>Perfil</th><th>Situação</th><th></th></tr></thead><tbody>
    ${eq.map(c=>`<tr><td><div class="desc">${esc(c.nome||"")}${c.id===S.me.id?' <span class="note">(você)</span>':""}</div>${c.empresa?`<div class="meta">${esc(c.empresa)}</div>`:""}</td><td class="num">${esc(c.login?fmtDoc(c.login):"—")}</td><td>${esc(c.email||"")}</td>
      <td><span class="pill ${c.papel==="master_rede"?"st-pago":"st-info"}">${esc(PAPEIS[c.papel]||c.papel)}</span></td><td>${c.ativo===false?'<span class="pill st-vencido">desativado</span>':'<span class="note">ativo</span>'}</td>
@@ -5012,7 +5015,7 @@ function vEquipeRede(){
    </tbody></table></div>
    <div class="grid g2e" style="margin-top:16px"><div class="panel"><h2>Master da rede</h2><p class="note" style="margin:0">Vê todos os clientes e o painel consolidado, cadastra e suspende clientes, edita a matriz e pede autorização (chamado) para qualquer outra alteração.</p></div>
    <div class="panel"><h2>Observador</h2><p class="note" style="margin:0">Entra em todos os clientes só para ler as telas e ajudar o cliente a interpretar os dados. Não edita, não exclui e não vê o painel consolidado da rede.</p></div>
-   <div class="panel"><h2>BPO financeiro</h2><p class="note" style="margin:0">Pessoa interna que alimenta o sistema pelos clientes que não querem lançar. Vê só os clientes atribuídos a ela (em Clientes → coluna BPO), lança e edita tudo neles e define o que o cliente pode editar.</p></div></div>`;
+   <div class="panel"><h2>BPO financeiro</h2><p class="note" style="margin:0">Pessoa interna que alimenta o sistema pelos clientes que não querem lançar. Vê só os clientes atribuídos a ela (em Clientes → coluna BPO), lança e edita tudo neles e define o que o cliente pode editar.</p></div></div>` + demoEquipeHTML();
 }
 function vDiarioRede(){
   const q=normTxt(ui.drq||"");
@@ -5161,7 +5164,7 @@ function demoNovaModal(){
       if(d.senha.length<8){ err.textContent="A senha precisa ter pelo menos 8 caracteres."; return; }
       b.disabled=true; b.textContent="Criando a conta…";
       try{ const r=await chamar("criarDemo",d); b.textContent="Montando um ano de dados…";
-        const {data,error}=await FB.sb.rpc("demo_popular",{p_tid:r.tid}); if(error) throw error;
+        const {data,error}=await FB.sb.rpc("demo_popular",{p_tid:r.tid}); if(error) throw error; S.demoAc=null;
         await recarregarRede(); atualizarTabelas("tenants"); closeModal();
         openModal(`<h2>Conta demo pronta</h2><p>Entre no Fluxxu com:</p><div class="rec-info"><b>Login:</b> ${esc(fmtDoc(r.login))}<br><b>Senha:</b> a que você acabou de criar</div>
           <p class="note">${data&&data.lancamentos||0} lançamentos fictícios em 3 lojas. Para apresentar, abra em uma janela anônima: <b>${esc(location.origin+location.pathname)}?demo=1</b> (ou “Demonstração” no rodapé do site). Para dar logins à equipe, use “Acessos” na linha da demo, em Clientes.</p>
@@ -5169,35 +5172,59 @@ function demoNovaModal(){
       }catch(ex){ err.textContent=ex.message||msgErro(ex); b.disabled=false; b.textContent="Criar conta demo"; } }); },"all");
 }
 function cpfFicticio(){ const n=[...Array(9)].map(()=>Math.floor(Math.random()*10)); const dv=b=>{ const r=b.reduce((a,x,i)=>a+x*(b.length+1-i),0)%11; return r<2?0:11-r; }; n.push(dv(n)); n.push(dv(n)); return n.join("").replace(/(\d{3})(\d{3})(\d{3})(\d{2})/,"$1.$2.$3-$4"); }
+async function criarAcessoDemoFluxo(d){ const r=await chamar("criarAcessoDemo",d);
+  if(r.novaDemo){ toast("Montando a conta demo com dados fictícios…"); const {error}=await FB.sb.rpc("demo_popular",{p_tid:r.tid}); if(error) toast("A demo foi criada, mas os dados fictícios não foram montados: "+msgErro(error)); await recarregarRede(); atualizarTabelas("tenants"); }
+  S.demoAc=null; toast(`Acesso criado — login ${r.login}`); return r; }
+function acessoDemoEquipeModal(){
+  openModal(`<h2>Novo acesso à demonstração</h2><p class="note" style="margin-top:0">Para a equipe apresentar o Fluxxu: a pessoa clica em <b>Demo</b> no site e entra com este login e senha. A conta demo tem um mercado fictício com 3 lojas e um ano de dados${S.tenants.some(x=>x.demo)?"":" e é criada agora, junto com o primeiro acesso"}.</p>
+    <form id="fAe" class="fcol" novalidate>
+    <div class="field"><label for="aeN">Nome de quem vai usar</label><input id="aeN" type="text" placeholder="Ex.: Paula (comercial)"></div>
+    <div class="row"><div class="field"><label for="aeL">Login</label><input id="aeL" type="text" autocomplete="off" placeholder="Ex.: demo"></div>
+      <div class="field"><label for="aeS">Senha (mínimo 6)</label><input id="aeS" type="text" autocomplete="new-password"></div></div>
+    <div class="err" id="aeErr" role="alert"></div>
+    <div class="foot"><div></div><div><button type="button" class="btn" data-close>Cancelar</button><button type="submit" class="btn pri">Criar acesso</button></div></div></form>`,false,()=>{
+    $("#fAe").addEventListener("submit",async ev=>{ ev.preventDefault(); const err=$("#aeErr"); err.textContent=""; const bt=ev.submitter;
+      const d={nome:$("#aeN").value.trim(),login:$("#aeL").value.trim(),senha:$("#aeS").value};
+      if(d.nome.length<2){ err.textContent="Informe o nome."; return; } if(!/^[A-Za-z0-9._-]{3,30}$/.test(d.login)){ err.textContent="Login de 3 a 30 letras, números, ponto, hífen ou sublinhado (sem espaço)."; return; } if(d.senha.length<6){ err.textContent="A senha precisa ter pelo menos 6 caracteres."; return; }
+      bt.disabled=true; bt.textContent="Criando…"; try{ await criarAcessoDemoFluxo(d); closeModal(); render(); }catch(ex){ err.textContent=ex.message; bt.disabled=false; bt.textContent="Criar acesso"; } }); },"all");
+}
+function demoEquipeHTML(){
+  if(S.demoAc===undefined||S.demoAc===null){ if(!S._demoAcCarr){ S._demoAcCarr=true; chamar("listarAcessosDemo",{}).then(r=>{ S.demoAc=r||{acessos:[]}; }).catch(()=>{ S.demoAc={acessos:[]}; }).finally(()=>{ S._demoAcCarr=false; render(); }); } return `<div class="panel" style="margin-top:16px"><h2>Acessos da demonstração</h2><p class="note">Carregando…</p></div>`; }
+  const r=S.demoAc, L=(r.acessos||[]).filter(x=>!x.principal), url="https://app.fluxxu.com.br/?demo=1";
+  return `<div class="panel" style="margin-top:16px"><h2>Acessos da demonstração<small>entram pelo botão Demo do site</small></h2>
+    ${L.length?`<div class="tbl-wrap" style="border:0"><table><thead><tr><th>Nome</th><th>Login</th><th></th></tr></thead><tbody>${L.map(x=>`<tr><td>${esc(x.nome||"—")}</td><td class="num">${esc(x.login)}</td>
+      <td class="r" style="white-space:nowrap"><button class="icon-btn" data-act="demoeq-senha" data-id="${esc(x.uid)}" data-v="${esc(x.nome||"")}">Trocar senha</button><button class="icon-btn" data-act="demoeq-rem" data-id="${esc(x.uid)}">Remover</button></td></tr>`).join("")}</tbody></table></div>`
+      :`<p class="note" style="margin:0">Nenhum acesso ainda. Clique em <b>+ Acesso demo</b> para criar um login e uma senha para a equipe apresentar o Fluxxu.</p>`}
+    <p class="note" style="margin:8px 0 0">Entrada: <a href="${url}" target="_blank" rel="noopener">${url}</a> · depois de cada apresentação, use “Restaurar demo” em Clientes.</p></div>`;
+}
 async function demoAcessosModal(t){
   let L=[]; try{ L=(await chamar("listarAcessosDemo",{tid:t.id})).acessos||[]; }catch(ex){ toast(ex.message); return; }
   const url=location.origin+location.pathname+"?demo=1";
   openModal(`<h2>Acessos da demonstração</h2><p class="note" style="margin-top:0">${esc(tNome(t))}. Cada pessoa da equipe pode ter o próprio login para apresentar o Fluxxu. Entrada: <a href="${esc(url)}" target="_blank" rel="noopener">${esc(url)}</a> (também no rodapé do site, em “Demonstração”).</p>
-    <div class="tbl-wrap"><table><thead><tr><th>Nome</th><th>Login</th><th></th></tr></thead><tbody>${L.map(x=>`<tr><td>${esc(x.nome||"—")}${x.principal?' <span class="tag">principal</span>':""}</td><td class="num">${esc(fmtDoc(x.login))}</td>
+    <div class="tbl-wrap"><table><thead><tr><th>Nome</th><th>Login</th><th></th></tr></thead><tbody>${L.map(x=>`<tr><td>${esc(x.nome||"—")}${x.principal?' <span class="tag">principal</span>':""}</td><td class="num">${esc(/^\d{11}$|^\d{14}$/.test(x.login)?fmtDoc(x.login):x.login)}</td>
       <td class="r" style="white-space:nowrap"><button class="icon-btn" type="button" data-dsenha="${esc(x.uid)}" data-nome="${esc(x.nome||"")}">Trocar senha</button>${x.principal?"":` <button class="icon-btn" type="button" data-drem="${esc(x.uid)}">Remover</button>`}</td></tr>`).join("")}</tbody></table></div>
     <div class="sect">Novo acesso</div>
     <form id="fDa" class="fcol" novalidate>
     <div class="row"><div class="field"><label for="daN">Nome de quem vai usar</label><input id="daN" type="text" placeholder="Ex.: Paula (comercial)"></div>
-      <div class="field"><label for="daL">Login (CPF)</label><div style="display:flex;gap:6px"><input id="daL" type="text" inputmode="numeric" value="${cpfFicticio()}"><button type="button" class="btn" id="daG">Gerar</button></div></div>
-      <div class="field"><label for="daS">Senha (mínimo 8)</label><input id="daS" type="text" autocomplete="new-password"></div></div>
-    <p class="note" style="margin:0">Pode usar o CPF da pessoa ou um fictício (botão Gerar). O acesso não expira: remova quando a pessoa não precisar mais.</p>
+      <div class="field"><label for="daL">Login</label><input id="daL" type="text" autocomplete="off" placeholder="Ex.: demo, paula.demo"></div>
+      <div class="field"><label for="daS">Senha (mínimo 6)</label><input id="daS" type="text" autocomplete="new-password"></div></div>
+    <p class="note" style="margin:0">Login simples, de 3 a 30 letras ou números (sem espaço). A pessoa entra pelo botão <b>Demo</b> do site. O acesso não expira: remova quando não precisar mais.</p>
     <div class="err" id="daErr" role="alert"></div>
     <div class="foot"><div></div><div><button type="button" class="btn" data-close>Fechar</button><button type="submit" class="btn pri">Criar acesso</button></div></div></form>`,true,()=>{
-    $("#daG").addEventListener("click",()=>{ $("#daL").value=cpfFicticio(); });
     document.querySelectorAll("[data-drem]").forEach(b=>b.addEventListener("click",()=>confirmBtn(b,"Confirmar remoção",async()=>{ try{ await chamar("removerAcessoDemo",{tid:t.id,uid:b.dataset.drem}); toast("Acesso removido"); demoAcessosModal(t); }catch(ex){ toast(ex.message); } })));
     document.querySelectorAll("[data-dsenha]").forEach(b=>b.addEventListener("click",()=>demoSenhaModal(t,b.dataset.dsenha,b.dataset.nome)));
     $("#fDa").addEventListener("submit",async ev=>{ ev.preventDefault(); const err=$("#daErr"); err.textContent=""; const bt=ev.submitter;
       const d={tid:t.id,nome:$("#daN").value.trim(),login:$("#daL").value,senha:$("#daS").value};
-      if(d.nome.length<2){ err.textContent="Informe o nome."; return; } if(d.senha.length<8){ err.textContent="A senha precisa ter pelo menos 8 caracteres."; return; }
-      bt.disabled=true; try{ const r=await chamar("criarAcessoDemo",d); toast(`Acesso criado — login ${fmtDoc(r.login)}`); demoAcessosModal(t); }catch(ex){ err.textContent=ex.message; bt.disabled=false; } }); },"all");
+      if(d.nome.length<2){ err.textContent="Informe o nome."; return; } if(!/^[A-Za-z0-9._-]{3,30}$/.test(d.login.trim())){ err.textContent="Login de 3 a 30 letras, números, ponto, hífen ou sublinhado."; return; } if(d.senha.length<6){ err.textContent="A senha precisa ter pelo menos 6 caracteres."; return; }
+      bt.disabled=true; try{ await criarAcessoDemoFluxo(d); demoAcessosModal(t); }catch(ex){ err.textContent=ex.message; bt.disabled=false; } }); },"all");
 }
 function demoSenhaModal(t,uid,nome){
   openModal(`<h2>Senha da demonstração</h2><p class="note" style="margin-top:0">${esc(tNome(t))}${nome?` · ${esc(nome)}`:` · login ${esc(fmtDoc((t.matriz&&t.matriz.cnpj)||""))}`}</p><form id="fDs" class="fcol" novalidate>
-    <div class="field"><label for="dsS">Nova senha (mínimo 8 caracteres)</label><input id="dsS" type="text" autocomplete="new-password"></div>
+    <div class="field"><label for="dsS">Nova senha (mínimo 6 caracteres)</label><input id="dsS" type="text" autocomplete="new-password"></div>
     <div class="err" id="dsErr" role="alert"></div>
     <div class="foot"><div></div><div><button type="button" class="btn" data-close>Cancelar</button><button type="submit" class="btn pri">Salvar senha</button></div></div></form>`,false,()=>{
-    $("#fDs").addEventListener("submit",async ev=>{ ev.preventDefault(); const s=$("#dsS").value; if(s.length<8){ $("#dsErr").textContent="A senha precisa ter pelo menos 8 caracteres."; return; }
-      try{ await chamar("senhaDemo",{tid:t.id,uid:uid||null,senha:s}); closeModal(); toast("Senha alterada"); if(uid) demoAcessosModal(t); }catch(ex){ $("#dsErr").textContent=ex.message; } }); },"all");
+    $("#fDs").addEventListener("submit",async ev=>{ ev.preventDefault(); const s=$("#dsS").value; if(s.length<6){ $("#dsErr").textContent="A senha precisa ter pelo menos 6 caracteres."; return; }
+      try{ await chamar("senhaDemo",{tid:t.id,uid:uid||null,senha:s}); closeModal(); toast("Senha alterada"); if(uid&&!t.equipe) demoAcessosModal(t); else { S.demoAc=null; render(); } }catch(ex){ $("#dsErr").textContent=ex.message; } }); },"all");
 }
 function novoFranqModal(){
   openModal(`<h2>Novo cliente</h2><form id="fNf" class="fcol" novalidate>
@@ -5957,6 +5984,9 @@ document.addEventListener("click",async e=>{
       atualizarTabelas("assinatura_cob"); toast(`${n} mensalidade(s) emitida(s)${er?` · ${er} com erro`:""}`); }); return; }
   if(act==="ass-pagar"&&masterRede()){ const c=(S.assRede||[]).find(x=>x.id===id); if(c) assPagarModal(c); return; }
   if(act==="demo-nova"&&masterRede()){ demoNovaModal(); return; }
+  if(act==="demoeq-novo"&&masterRede()){ acessoDemoEquipeModal(); return; }
+  if(act==="demoeq-senha"&&masterRede()){ demoSenhaModal({id:S.demoAc&&S.demoAc.tid,nome:S.demoAc&&S.demoAc.nome,equipe:true,matriz:{}},id,a.dataset.v); return; }
+  if(act==="demoeq-rem"&&masterRede()){ confirmBtn(a,"Confirmar remoção",async()=>{ try{ await chamar("removerAcessoDemo",{tid:S.demoAc&&S.demoAc.tid,uid:id}); S.demoAc=null; toast("Acesso removido"); render(); }catch(ex){ toast(ex.message); } }); return; }
   if(act==="demo-acessos"&&masterRede()){ const t=S.tenants.find(x=>x.id===id); if(t) demoAcessosModal(t); return; }
   if(act==="demo-restaurar"&&masterRede()){ const t=S.tenants.find(x=>x.id===id); confirmBtn(a,"Confirmar: restaurar",async()=>{ a.disabled=true; a.textContent="Restaurando…"; const {data,error}=await FB.sb.rpc("demo_popular",{p_tid:id}); a.disabled=false; if(error){ toast(msgErro(error)); render(); return; } atualizarTabelas("tenants"); toast(`Demonstração restaurada — ${data&&data.lancamentos||0} lançamentos fictícios`); render(); }); return; }
   if(act==="crm-abrir"&&masterRede()){ crmModal((S.crm||[]).find(l=>l.id===id)); return; }
