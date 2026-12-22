@@ -3781,6 +3781,17 @@ function lancForm(l,tipoDefault){
     }, isNew);
 }
 
+/* ---------- valores em R$: vírgula automática (digita 1250 → 12,50) ---------- */
+const MONEY_SEL='#lValor,#lSinal,#bValor,#envV,#mnC,#eqR,#asV,#bpV,#cbVal,#au_alug_v,#au_en_v,#au_mens_v,#lj_energiaPrev,#vbFat,[id^="vb_"],#mgCusto,#mgPreco,.vinput[data-vlanc],[data-pf="valor"],.fx-de,.fx-ate';
+function ehCampoMoeda(t){ if(!t||t.tagName!=="INPUT"||t.readOnly||t.disabled) return false;
+  if(t.matches(MONEY_SEL)) return true;
+  if(t.classList.contains("lr-in")) return ratModo()==="valor";
+  if(t.classList.contains("env-rat-in")) return envRatModo()==="valor";
+  return false; }
+function mascaraMoeda(t){ const dig=t.value.replace(/\D/g,"").replace(/^0+/,""); if(!dig){ t.value=""; return; }
+  t.value=(Number(dig)/100).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});
+  try{ t.setSelectionRange(t.value.length,t.value.length); }catch(e){} }
+document.addEventListener("input",e=>{ const t=e.target; if(ehCampoMoeda(t)) mascaraMoeda(t); },true);
 /* ---------- Rateio dentro do lançamento de despesa ---------- */
 const RAT_KEY = () => "fx_rat_"+(S.tid||"");
 function ratMem(){ try{ return JSON.parse(localStorage.getItem(RAT_KEY())||"null"); }catch(e){ return null; } }
@@ -3912,8 +3923,6 @@ function vMargem(){
       <form id="mgF" class="fcol" onsubmit="return false">
         <div class="field"><label for="mgNome">Produto <small class="note">opcional</small></label><input type="text" id="mgNome" value="${esc(d.mgNome||"")}" placeholder="Ex.: Refrigerante lata 350 ml"></div>
         <div class="row">${f("mgCusto","Custo do produto (R$)","0,00","quanto você paga por unidade, com frete")}${f("mgPreco","Preço de venda (R$)","0,00","")}</div>
-        <div class="sect">Custos sobre a venda <small class="note">opcional</small></div>
-        <div class="row3">${f("mgImp","Impostos (%)","0","ex.: Simples Nacional")}${f("mgTaxa","Taxa de cartão (%)","0","")}${f("mgOutras","Outras (%)","0","comissão, royalties…")}</div>
         <div class="sect">Preço sugerido</div>
         <div class="row">${f("mgDesej","Margem que você quer (%)","30","a calculadora sugere o preço de venda")}<div></div></div>
       </form></div>
@@ -5059,7 +5068,7 @@ function setConn(){
   const t=$("#connTxt"), dot=$("#connDot"); if(!t) return;
   dot.className="dot "+(S.me?"on":"");
   const th=S.me ? `<b>${esc(S.me.name)}</b><br>${esc(PAPEIS[S.claims.papel]||"")}` : ""; if(t.dataset.h!==th){ t.innerHTML=th; t.dataset.h=th; }
-  const mb=$("#meBox"); if(mb){ const h=S.me?`<button class="lnk" data-act="trocar-senha">Trocar senha</button><button class="lnk" data-act="sair">Sair</button><div id="versaoApp" class="versao-app">versão 110 · 22/12/2026</div>`:""; if(mb.dataset.h!==h){ mb.innerHTML=h; mb.dataset.h=h; } }
+  const mb=$("#meBox"); if(mb){ const h=S.me?`<button class="lnk" data-act="trocar-senha">Trocar senha</button><button class="lnk" data-act="sair">Sair</button><div id="versaoApp" class="versao-app">versão 111 · 22/12/2026</div>`:""; if(mb.dataset.h!==h){ mb.innerHTML=h; mb.dataset.h=h; } }
   const tb=$("#tenantBox");
   if(tb){ if(plat()){ const ts=[...S.tenants].sort((a,b)=>tNome(a).localeCompare(tNome(b)));
       const html=S.tid?`<span class="tb-l">Você está no cliente</span><select id="tenSel" aria-label="Trocar de cliente">${ts.map(t=>opt(t.id,tNome(t),S.tid)).join("")}</select><button class="btn sm tb-back" data-act="voltar-rede">← Voltar à área master</button>`:`<span class="tb-l">Área master</span><span class="tb-sub">${esc(PAPEIS[S.claims.papel])}</span>`;
