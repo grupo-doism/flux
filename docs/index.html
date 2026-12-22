@@ -625,6 +625,8 @@ table.cmv select.cmv-cat{max-width:200px;font-size:12px}
 .emp-l{display:grid;grid-template-columns:1fr 2fr auto auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.emp-l input{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:8px}
 .emp-sel,.reg-sel{font:inherit;font-size:12px;padding:3px 6px;border:1px solid var(--line);border-radius:6px;max-width:170px;display:block}
 #viabF .row,#mgF .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}#mgF .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}@media (max-width:700px){#viabF .row,#mgF .row,#mgF .row3{grid-template-columns:1fr}}
+#viabF .end-box .row.end-r3{grid-template-columns:120px 1fr 90px}#viabF .end-box .row.end-cid{grid-template-columns:1fr 90px}
+.lj-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 16px}.lj-card{display:flex;align-items:center;gap:12px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;cursor:pointer;font:inherit;color:inherit}.lj-card:hover{border-color:#111514}.lj-card.on{background:#111514;color:#fff;border-color:#111514}.lj-card b{display:block;font-size:15px}.lj-card small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}.lj-card.on small{color:#C9D0CD}.lj-ic{font-size:24px;line-height:1}@media (max-width:1000px){.lj-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .viab-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}.viab-kpis .kpi{padding:12px 14px}.viab-kpis .val{font-size:20px}
 .conta-exp p{margin:0 0 8px;line-height:1.5}.conta-exp{font-size:14px}.mg-sug{background:#F2FBF6;border:1px solid #BDEFD3;border-radius:10px;padding:10px 12px;margin-top:10px}
 #lRat .env-rat-l .chkline{margin:0}
@@ -3128,11 +3130,11 @@ function vAgenda(){
 
 /* ---------- lojas ---------- */
 let mzDraft=null;
-function vLojasLista(){
+function vLojasLista(eqBtn){
   const mz=mzDraft||matriz(); const podeMz=podeMzFn();
-  const ls=lojasOrd();
+  const ls=lojasOrd().filter(lojaOper);
   const nL=id=>S.lanc.filter(l=>l.centro===id).length;
-  return header("Lojas","Dados da empresa (razão social, CNPJ de login e contatos) e as lojas. Cada loja é um centro de custo: lançamentos, relatórios e painel podem ser vistos por loja.",isAdm()?`<button class="btn pri" data-act="new-loja">+ Nova loja</button>`:"")
+  return header("Lojas","Dados da empresa (razão social, CNPJ de login e contatos) e as lojas. Cada loja é um centro de custo: lançamentos, relatórios e painel podem ser vistos por loja.",(eqBtn||"")+(isAdm()?`<button class="btn pri" data-act="new-loja">+ Nova loja</button>`:""))
     + banners()
     + `<div class="grid g2e">
       <div class="panel" style="align-self:start"><h2>${masterRede()||S.claims.papel==="observador"?"Dados da empresa do cliente":"Dados da minha empresa"}${podeMz?"<small>você pode editar</small>":""}</h2>
@@ -3142,7 +3144,7 @@ function vLojasLista(){
         </form>
         <p class="note" style="margin:12px 0 0">O <b>CNPJ</b> é o login do cliente e o <b>e-mail principal</b> recebe o link de recuperação de senha. ${masterRede()?"Só a equipe Fluxxu edita os dados da empresa; cada alteração fica registrada no Diário.":"Para alterar algum dado, fale com a equipe Fluxxu."} Aparece no cabeçalho dos relatórios em PDF.</p>
       </div>
-      <div class="panel" style="align-self:start"><h2>Lojas<small>${ls.filter(lojaOper).length} na operação · ${ls.filter(l=>!lojaOper(l)).length} no funil</small></h2>
+      <div class="panel" style="align-self:start"><h2>${esc(voc().uns)} ativas<small>${ls.filter(l=>lojaStatus(l)==="ativa").length} ativa(s)${ls.some(l=>lojaStatus(l)==="inativa")?` · ${ls.filter(l=>lojaStatus(l)==="inativa").length} inativa(s)`:""} · ${(S.lojas||[]).filter(l=>!lojaOper(l)&&lojaStatus(l)!=="base").length} no funil (veja no Kanban)</small></h2>
         <div class="list">${ls.length?ls.map(x=>`<div class="loja-row clk" data-act="edit-loja" data-id="${x.id}">
           <span class="loja-cod num">${esc(x.codigo||"—")}</span>
           <div><div class="desc">${esc(lojaNome(x))}${exTag(x)}</div>
@@ -3152,15 +3154,23 @@ function vLojasLista(){
           <span class="note">${nL(x.id)} lanç.</span></div>`).join(""):'<div class="empty">Nenhuma loja cadastrada ainda.</div>'}</div>
       </div></div>`;
 }
+function lojasCards(vis){
+  const ls=S.lojas||[]; const n=st=>ls.filter(l=>lojaStatus(l)===st).length;
+  const C=[["lista","🏢","Empresa e lojas ativas",`${n("ativa")} ${voc().uns.toLowerCase()} ativa(s)`],
+    ["viab","📊","Viabilidade",`${viabLojas().length} estudo(s) salvo(s)`],
+    ["kanban","🗂","Kanban",`${n("oportunidade")} oportunidade(s) · ${n("prospeccao")} em prospecção`],
+    ["mapa","📍","Mapa",`${ls.filter(l=>l.lat!=null).length} local(is) no mapa`]];
+  return `<div class="lj-cards">${C.map(([k,ic,t,sub])=>`<button type="button" class="lj-card ${vis===k?"on":""}" data-act="lojas-vis" data-v="${k}" aria-pressed="${vis===k}"><span class="lj-ic" aria-hidden="true">${ic}</span><span><b>${t}</b><small>${sub}</small></span></button>`).join("")}</div>`;
+}
 function vLojas(){
   const vis=ui.lojasVis||"lista";
-  const abas=`<div class="seg" style="margin:0 0 14px">${[["lista","Lista e dados da empresa"],["kanban","Kanban"],["mapa","Mapa"],["equip","Equipamentos"],["viab","Viabilidade"]].map(([k,t])=>`<button data-act="lojas-vis" data-v="${k}" aria-pressed="${vis===k}">${t}</button>`).join("")}</div>`;
+  const abas=lojasCards(vis);
   const LL=limiteLojasHTML();
-  if(vis==="lista"){ const h=vLojasLista(); const k=h.indexOf('<div class="grid g2e">'); return k>0?h.slice(0,k)+LL+abas+h.slice(k):LL+abas+h; }
-  const topo=header(voc().uns,`Acompanhe o funil de expansão: oportunidades, prospecção, ${voc().uns.toLowerCase()} ativas, perdidas e inativas.`,vis==="equip"?(isAdm()||obsTenant()?`<button class="btn pri" data-act="equip-novo">+ Novo equipamento</button>`:""):isAdm()?`<button class="btn pri" data-act="new-loja">+ Nova ${voc().un.toLowerCase()}</button>`:obsTenant()?`<button class="btn pri" data-act="kb-nova" data-st="oportunidade">+ Nova oportunidade</button>`:"")+banners()+abas;
-  if(vis==="viab"){ setTimeout(viabCalc,0); }
-  if(vis==="viab") return header("Viabilidade de nova "+voc().un.toLowerCase(),"Simule o investimento numa loja que você vai implantar: quanto ela deve lucrar por mês, a rentabilidade, o ROI e em quanto tempo o investimento volta.","")+abas+vViab();
-  return topo+LL+(vis==="kanban"?kanbanLojas():vis==="equip"?vEquip():mapaLojasHTML());
+  const eqBtn=`<button class="btn" data-act="lojas-vis" data-v="equip">Equipamentos</button>`;
+  if(vis==="lista"){ const h=vLojasLista(eqBtn); const k=h.indexOf('<div class="grid g2e">'); return k>0?h.slice(0,k)+LL+abas+h.slice(k):LL+abas+h; }
+  if(vis==="viab") return header("Viabilidade de nova "+voc().un.toLowerCase(),"Simule o investimento num local que você vai implantar. Ao salvar, ele entra no Kanban como Oportunidade e aparece no Mapa.","")+LL+abas+vViab();
+  const topo=header(vis==="equip"?"Equipamentos":voc().uns,vis==="equip"?"Equipamentos de cada loja.":vis==="kanban"?"Funil de expansão: a viabilidade entra em Oportunidades; para passar a Em prospecção e depois a Ativa, o sistema pede os dados que faltam.":"Os locais no mapa, com a cor da situação no Kanban.",vis==="equip"?(isAdm()||obsTenant()?`<button class="btn pri" data-act="equip-novo">+ Novo equipamento</button>`:""):"");
+  return topo+LL+abas+(vis==="kanban"?kanbanLojas():vis==="equip"?vEquip():mapaLojasHTML());
 }
 function limiteLojasHTML(){ if(plat()&&!S.tid) return ""; const PL=planoCliente(); if(PL.limLojas==null) return "";
   const at=lojasCmv().length, cheio=at>=PL.limLojas;
@@ -3175,9 +3185,10 @@ function kanbanLojas(){
         <div class="kb-t"><b>${esc(lojaNome(l))}</b><span class="num note">${esc(l.codigo||"")}</span></div>
         ${l.endereco?`<div class="kb-m">📍 ${esc(l.endereco)}</div>`:""}${l.sindico||l.telefone?`<div class="kb-m">${esc(l.sindico||"")}${l.sindico&&l.telefone?" · ":""}${esc(l.telefone||"")}</div>`:""}
         ${l.unidades||l.cashPrev||l.energiaPrev?`<div class="kb-m">${l.unidades?esc(l.unidades)+" un.":""}${l.cashPrev?" · cashback "+pctTxt(l.cashPrev)+"%":""}${l.energiaPrev?" · energia "+fmt(l.energiaPrev):""}</div>`:""}
+        ${l.viab&&typeof l.viab==="object"?(c=>`<div class="kb-m kb-viab">📊 ${fmt(c.fat)}/mês${c.ticket?` · ticket ${fmt(c.ticket)}/unid.`:""} · payback ${isFinite(c.pay)?c.pay.toLocaleString("pt-BR",{maximumFractionDigits:1})+" m":"—"}</div>`)(viabConta(viabDeLoja(l))):""}
         ${l.obs?`<div class="kb-o">${esc(l.obs).slice(0,110)}${l.obs.length>110?"…":""}</div>`:""}${l.inauguracao?`<div class="kb-m">Inauguração ${dBR(l.inauguracao)}</div>`:""}
         ${(ed||obs)&&(st==="oportunidade"||st==="prospeccao")?`<button type="button" class="btn sm kb-ganha" data-act="loja-ganha" data-id="${l.id}">Loja ganha ✓</button>`:""}</div>`).join("")||'<div class="kb-vazio">Arraste uma loja para cá</div>'}</div></div>`; }).join("")}</div>
-    ${ed||obs?'<p class="note" style="margin-top:8px">Arraste os cartões entre as colunas para mudar a situação. Ao soltar em <b>Lojas ativas</b>, abre o cadastro para completar taxas, royalties, cashback, mensalidade e energia.</p>':""}`;
+    ${ed||obs?'<p class="note" style="margin-top:8px">Arraste os cartões entre as colunas. Cada viabilidade salva entra em <b>Oportunidades</b>. Ao soltar em <b>Em prospecção</b>, o sistema pede responsável, telefone, nº de unidades e cashback previsto; ao soltar em <b>Ativas</b>, pede os dados que faltam (CNPJ, e-mail, inauguração) e as taxas, royalties, mensalidade e energia.</p>':""}`;
 }
 function mapaLojasHTML(){
   const r=(S.cfg&&S.cfg.raioOp)||{}; const ls=S.lojas; const sem=ls.filter(l=>l.endereco&&(l.lat==null||l.lng==null));
@@ -3356,6 +3367,7 @@ document.addEventListener("drop",async e=>{ const col=e.target.closest&&e.target
   const id=e.dataTransfer.getData("text/plain"); const l=S.lojas.find(x=>x.id===id); const st=col.dataset.st; if(!l||lojaStatus(l)===st) return;
   if(!isAdm()){ if(!(obsTenant()&&lojaFunil(l)&&LOJA_FUNIL.includes(st))){ toast("Lojas ativas e inativas ficam com o BPO — peça a ele para fazer essa mudança."); return; } }
   if(st==="ativa"){ lojaForm(l,"ativa"); return; }
+  if(st==="prospeccao"){ lojaForm(l,"prospeccao"); return; }
   try{ const {id:_i,...rest}=l; await save("lojas",l.id,{...rest,status:st,ativa:false}); diario("Situação da loja alterada",`${lojaNome(l)}: ${LOJA_ST[lojaStatus(l)].nome} → ${LOJA_ST[st].nome}`,{cat:"alteracao"}); toast(`${lojaNome(l)} → ${LOJA_ST[st].nome}`); }catch(ex){} });
 
 function bindMatriz(){
@@ -3857,60 +3869,102 @@ async function salvarRateioLanc(RT,base,cond,valor,venc,jaPago,parcs,numero,cria
   return primeiro;
 }
 
-/* ---------- Viabilidade de nova loja ---------- */
-const VIAB_KEY = () => "fx_viab_"+(S.tid||"");
-const viabLista = () => { try{ return JSON.parse(localStorage.getItem(VIAB_KEY())||"[]"); }catch(e){ return []; } };
+/* ---------- Viabilidade de nova loja (cada simulação vira uma oportunidade no Kanban e no Mapa) ---------- */
 const VIAB_CAMPOS=[["taxa","Taxa de franquia"],["obra","Obra e instalação"],["equip","Equipamentos"],["estoque","Estoque inicial"],["giro","Capital de giro"],["outros","Outros investimentos"]];
+const VIAB_END=["cep","rua","num","comp","bairro","cidade","uf"];
 const pctFmt = v => isFinite(v)?v.toLocaleString("pt-BR",{maximumFractionDigits:1})+"%":"—";
 const mesesTxt = m => { if(!isFinite(m)||m<=0) return "—"; const t=Math.ceil(m); const a=Math.floor(t/12), r=t%12; return `${m.toLocaleString("pt-BR",{maximumFractionDigits:1})} meses`+(a?` (${a} ano${a>1?"s":""}${r?` e ${r} ${r>1?"meses":"mês"}`:""})`:""); };
+const unidN = v => { const n=parseInt(String(v||"").replace(/\D/g,""),10); return isFinite(n)&&n>0?n:0; };
+const viabLojas = () => lojasOrd().filter(l=>l.viab&&typeof l.viab==="object");
+function viabDeLoja(l){ const v=l.viab||{}; const e=l.end||{}; const o={lojaId:l.id,nome:l.condominio||"",unidades:l.unidades||"",fat:v.fat||"",margem:v.margem==null?"15":v.margem}; VIAB_CAMPOS.forEach(([k])=>o[k]=v[k]||""); VIAB_END.forEach(k=>o["e_"+k]=e[k]||""); return o; }
 function vViab(){
-  const d=ui.viab||{margem:"15"};
-  const lista=viabLista();
+  const d=ui.viab||{margem:"15"}; const pode=podeFunil();
+  const lista=viabLojas(); const ed=d.lojaId&&lojaBy(d.lojaId);
+  const E=k=>esc(d["e_"+k]||"");
+  setTimeout(()=>{ bindCep(); viabCalc(); },0);
   return `<div class="grid g2e viab">
-    <div class="panel" style="align-self:start"><h2>Dados da nova ${esc(voc().un.toLowerCase())}</h2>
+    <div class="panel" style="align-self:start"><h2>${ed?`Editando: ${esc(lojaNome(ed))}`:`Nova ${esc(voc().un.toLowerCase())} em estudo`}${ed?`<small><span class="st-loja"><i style="background:${LOJA_ST[lojaStatus(ed)].cor}"></i>${LOJA_ST[lojaStatus(ed)].nome}</span></small>`:""}</h2>
       <form id="viabF" class="fcol" onsubmit="return false">
-        <div class="field"><label for="vbNome">Nome da simulação</label><input type="text" id="vbNome" value="${esc(d.nome||"")}" placeholder="Ex.: Condomínio Jardim das Flores"></div>
+        <div class="row"><div class="field"><label for="vbNome">${esc(voc().nomeLbl)}</label><input type="text" id="vbNome" value="${esc(d.nome||"")}" placeholder="Ex.: Condomínio Jardim das Flores"></div>
+          <div class="field"><label for="vbUn">Nº de unidades</label><input type="text" id="vbUn" inputmode="numeric" value="${esc(d.unidades||"")}" placeholder="Ex.: 240"><span class="note">apartamentos, salas ou casas atendidas</span></div></div>
+        <div class="end-box"><span class="flabel">Endereço <small class="note">digite o CEP e o resto é preenchido sozinho</small></span>
+          <div class="row end-r3"><div class="field"><label for="lj_cep">CEP</label><input type="text" id="lj_cep" inputmode="numeric" maxlength="9" placeholder="00000-000" value="${E("cep")}"></div>
+            <div class="field"><label for="lj_rua">Rua / avenida</label><input type="text" id="lj_rua" value="${E("rua")}"></div>
+            <div class="field"><label for="lj_num">Número</label><input type="text" id="lj_num" value="${E("num")}"></div></div>
+          <div class="row"><div class="field"><label for="lj_comp">Complemento</label><input type="text" id="lj_comp" value="${E("comp")}" placeholder="Opcional"></div>
+            <div class="field"><label for="lj_bairro">Bairro</label><input type="text" id="lj_bairro" value="${E("bairro")}"></div></div>
+          <div class="row end-cid"><div class="field"><label for="lj_cidade">Cidade</label><input type="text" id="lj_cidade" value="${E("cidade")}"></div>
+            <div class="field"><label for="lj_uf">UF</label><select id="lj_uf">${opt("","—",d.e_uf||"")}${UFS.map(u=>opt(u,u,d.e_uf||"")).join("")}</select></div></div>
+          <div class="note" id="cepInfo"></div></div>
         <div class="sect">Investimento</div>
         <div class="row">${VIAB_CAMPOS.map(([k,t])=>`<div class="field"><label for="vb_${k}">${t} (R$)${k==="taxa"?"":' <small class="note">opcional</small>'}</label><input type="text" id="vb_${k}" inputmode="decimal" placeholder="0,00" value="${esc(d[k]||"")}"></div>`).join("")}</div>
         <div class="sect">Operação prevista</div>
         <div class="row"><div class="field"><label for="vbFat">Faturamento mensal previsto (R$)</label><input type="text" id="vbFat" inputmode="decimal" placeholder="0,00" value="${esc(d.fat||"")}"></div>
           <div class="field"><label for="vbMg">Margem de lucro prevista (%)</label><input type="text" id="vbMg" inputmode="decimal" value="${esc(d.margem==null?"15":d.margem)}"><span class="note">Sugestão: 15%. É o quanto sobra do faturamento depois de todos os custos e despesas.</span></div></div>
-        <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button type="button" class="btn" data-act="viab-limpar">Limpar</button><button type="button" class="btn pri" data-act="viab-salvar">Salvar simulação</button></div>
+        <div class="err" id="viabErr" role="alert"></div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button type="button" class="btn" data-act="viab-limpar">${ed?"Nova simulação":"Limpar"}</button>${pode?`<button type="button" class="btn pri" data-act="viab-salvar">${ed?"Salvar alterações":"Salvar viabilidade"}</button>`:""}</div>
+        ${pode&&!ed?`<p class="note" style="margin:0">Ao salvar, o local entra no <b>Kanban</b> como <b>Oportunidade</b> e aparece no <b>Mapa</b>.</p>`:""}
       </form></div>
     <div class="panel" style="align-self:start"><h2>Resultado</h2><div id="viabRes"></div></div>
   </div>
-  <div class="panel"><h2>Simulações salvas<small>${lista.length} · ficam salvas neste navegador</small></h2>
-    ${lista.length?`<div class="tbl-wrap"><table><thead><tr><th>Simulação</th><th class="r">Investimento</th><th class="r">Faturamento/mês</th><th class="r">Margem</th><th class="r">Lucro/mês</th><th class="r">Rentab./mês</th><th class="r">ROI 12 meses</th><th class="r">Payback</th><th></th></tr></thead>
-      <tbody>${lista.map((x,i)=>{ const c=viabConta(x); return `<tr><td><b>${esc(x.nome||"Sem nome")}</b><div class="meta">${dBR(x.em||HOJE)}</div></td><td class="r num">${fmt(c.inv)}</td><td class="r num">${fmt(c.fat)}</td><td class="r num">${pctFmt(c.mg)}</td><td class="r num">${fmt(c.lucro)}</td><td class="r num">${pctFmt(c.rent)}</td><td class="r num">${pctFmt(c.roi)}</td><td class="r num">${c.pay>0?mesesTxt(c.pay).replace(/ \(.*/,""):"—"}</td>
-        <td class="r" style="white-space:nowrap"><button class="icon-btn" data-act="viab-abrir" data-v="${i}">Abrir</button><button class="icon-btn" data-act="viab-excluir" data-v="${i}">Excluir</button></td></tr>`; }).join("")}</tbody></table></div>`
-      :'<div class="empty">Nenhuma simulação salva ainda. Preencha os dados e clique em “Salvar simulação” para comparar pontos diferentes.</div>'}</div>`;
+  <div class="panel"><h2>Viabilidades salvas<small>${lista.length}</small></h2>
+    ${lista.length?`<div class="tbl-wrap"><table><thead><tr><th>Local</th><th>Situação</th><th class="r">Unid.</th><th class="r">Investimento</th><th class="r">Faturamento/mês</th><th class="r">Ticket/unid.</th><th class="r">Lucro/mês</th><th class="r">ROI 12m</th><th class="r">Payback</th><th></th></tr></thead>
+      <tbody>${lista.map(l=>{ const x=viabDeLoja(l); const c=viabConta(x); return `<tr><td style="min-width:220px"><b>${esc(lojaNome(l))}</b><div class="meta">${esc(l.endereco||"")}</div></td>
+        <td><span class="st-loja"><i style="background:${LOJA_ST[lojaStatus(l)].cor}"></i>${LOJA_ST[lojaStatus(l)].nome}</span></td>
+        <td class="r num">${c.un||"—"}</td><td class="r num">${fmt(c.inv)}</td><td class="r num">${fmt(c.fat)}</td><td class="r num">${c.ticket?fmt(c.ticket):"—"}</td><td class="r num">${fmt(c.lucro)}</td><td class="r num">${pctFmt(c.roi)}</td><td class="r num">${c.pay>0?mesesTxt(c.pay).replace(/ \(.*/,""):"—"}</td>
+        <td class="r" style="white-space:nowrap"><button class="icon-btn" data-act="viab-abrir" data-id="${l.id}">Abrir</button>${pode?`<button class="icon-btn" data-act="viab-excluir" data-id="${l.id}">Excluir</button>`:""}</td></tr>`; }).join("")}</tbody></table></div>`
+      :'<div class="empty">Nenhuma viabilidade salva ainda. Preencha os dados acima e clique em “Salvar viabilidade”.</div>'}</div>`;
 }
-function viabLe(){ const o={nome:($("#vbNome")||{}).value||"",fat:($("#vbFat")||{}).value||"",margem:($("#vbMg")||{}).value||""}; VIAB_CAMPOS.forEach(([k])=>o[k]=($("#vb_"+k)||{}).value||""); return o; }
+function viabLe(){ const g=id=>($("#"+id)||{}).value||""; const o={lojaId:(ui.viab||{}).lojaId||null,nome:g("vbNome"),unidades:g("vbUn"),fat:g("vbFat"),margem:g("vbMg")};
+  VIAB_CAMPOS.forEach(([k])=>o[k]=g("vb_"+k)); VIAB_END.forEach(k=>o["e_"+k]=g("lj_"+k)); return o; }
 function viabConta(d){
   const inv=VIAB_CAMPOS.reduce((a,[k])=>{ const v=parseMoney(d[k]||""); return a+(isFinite(v)&&v>0?v:0); },0);
   const fat=(v=>isFinite(v)&&v>0?v:0)(parseMoney(d.fat||"")); const mg=pctNum(d.margem==null||d.margem===""?"15":d.margem);
-  const lucro=isFinite(mg)?Math.round(fat*mg/100):0;
+  const lucro=isFinite(mg)?Math.round(fat*mg/100):0; const un=unidN(d.unidades); const ticket=un?Math.round(fat/un):0;
   const rent=inv>0?lucro/inv*100:NaN, roi=inv>0?(lucro*12-inv)/inv*100:NaN, pay=lucro>0?inv/lucro:NaN;
-  return {inv,fat,mg,lucro,rent,roi,pay};
+  return {inv,fat,mg,lucro,rent,roi,pay,un,ticket};
 }
 function viabCalc(){ const box=$("#viabRes"); if(!box) return; const d=viabLe(); ui.viab=d; const c=viabConta(d);
   if(!(c.inv>0)||!(c.fat>0)){ box.innerHTML='<div class="empty">Preencha o investimento (pelo menos a taxa de franquia) e o faturamento mensal previsto.</div>'; return; }
   const k=(lbl,val,sub,cls)=>`<div class="kpi"><span class="lbl">${lbl}</span><span class="val ${cls||""}">${val}</span><span class="sub">${sub}</span></div>`;
   box.innerHTML=`<div class="viab-kpis">
       ${k("Investimento total",fmt(c.inv),"soma de tudo o que sai antes de abrir")}
+      ${k("Ticket médio por unidade",c.ticket?fmt(c.ticket):"—",c.un?`por mês · ${fmt(c.fat)} ÷ ${c.un} unidades`:"informe o nº de unidades")}
       ${k("Lucro mensal previsto",fmt(c.lucro),`${pctFmt(c.mg)} de ${fmt(c.fat)}`,c.lucro>0?"pos":"neg")}
       ${k("Rentabilidade mensal",pctFmt(c.rent),"quanto o lucro do mês rende sobre o investimento")}
       ${k("ROI em 12 meses",pctFmt(c.roi),c.roi>=0?"o investimento já voltou e sobrou isso":"ainda falta recuperar isso do investimento",c.roi>=0?"pos":"neg")}
       ${k("Payback",isFinite(c.pay)?c.pay.toLocaleString("pt-BR",{maximumFractionDigits:1})+" meses":"—",(mesesTxt(c.pay).match(/\((.*)\)/)||[,""])[1]+(c.pay>=12?" · ":"")+"tempo para o lucro pagar o investimento")}
-      ${k("Lucro em 12 meses",fmt(c.lucro*12),"lucro mensal × 12")}
     </div>
     <div class="conta-exp">
+      ${c.un?`<p><b>Ticket médio por unidade</b> = faturamento ÷ unidades = ${fmt(c.fat)} ÷ ${c.un} = <b>${fmt(c.ticket)}</b> por unidade ao mês</p>`:""}
       <p><b>Lucro mensal</b> = faturamento × margem = ${fmt(c.fat)} × ${pctFmt(c.mg)} = <b>${fmt(c.lucro)}</b></p>
       <p><b>Rentabilidade mensal</b> = lucro mensal ÷ investimento = ${fmt(c.lucro)} ÷ ${fmt(c.inv)} = <b>${pctFmt(c.rent)}</b> ao mês</p>
       <p><b>ROI em 12 meses</b> = (lucro de 12 meses − investimento) ÷ investimento = (${fmt(c.lucro*12)} − ${fmt(c.inv)}) ÷ ${fmt(c.inv)} = <b>${pctFmt(c.roi)}</b></p>
       <p><b>Payback</b> = investimento ÷ lucro mensal = ${fmt(c.inv)} ÷ ${fmt(c.lucro)} = <b>${mesesTxt(c.pay)}</b></p>
-      <p class="note">É uma estimativa: considera o faturamento e a margem estáveis desde o primeiro mês, sem o tempo de maturação da ${esc(voc().un.toLowerCase())}.</p>
+      <p class="note">É uma estimativa: considera o faturamento e a margem estáveis desde o primeiro mês, sem o tempo de maturação.</p>
     </div>`; }
+async function viabSalvar(btn){
+  const d=viabLe(); const c=viabConta(d); const err=$("#viabErr"); err.textContent="";
+  const f=(m,id)=>{ err.textContent=m; const el=id&&$("#"+id); if(el) el.focus(); };
+  if(!d.nome.trim()) return f("Informe o nome do local.","vbNome");
+  if(!c.un) return f("Informe o nº de unidades.","vbUn");
+  const end={cep:fmtCep(d.e_cep),rua:d.e_rua.trim(),num:d.e_num.trim(),comp:d.e_comp.trim(),bairro:d.e_bairro.trim(),cidade:d.e_cidade.trim(),uf:d.e_uf};
+  for(const [k,t] of [["rua","a rua / avenida"],["num","o número (ou s/n)"],["cidade","a cidade"],["uf","a UF"]]) if(!end[k]) return f("Informe "+t+" do endereço.","lj_"+k);
+  if(end.cep&&digitos(end.cep).length!==8) return f("O CEP deve ter 8 dígitos.","lj_cep");
+  if(!(parseMoney(d.taxa)>0)) return f("Informe a taxa de franquia.","vb_taxa");
+  if(!(c.fat>0)) return f("Informe o faturamento mensal previsto.","vbFat");
+  const viab={fat:d.fat,margem:d.margem||"15",em:HOJE}; VIAB_CAMPOS.forEach(([k])=>viab[k]=d[k]);
+  const endereco=montaEndereco(end); const x=d.lojaId&&lojaBy(d.lojaId);
+  btn.disabled=true;
+  try{
+    let lid;
+    if(x){ lid=x.id; const {id:_i,...rest}=x; await save("lojas",lid,{...rest,condominio:d.nome.trim(),unidades:String(c.un),end,endereco,viab}); }
+    else { lid=newId("lojas"); await save("lojas",lid,{condominio:d.nome.trim(),unidades:String(c.un),end,endereco,viab,status:"oportunidade",ativa:false,codigo:proxCodigo(S.lojas,"L",3),criado:new Date().toISOString()});
+      diario("Viabilidade salva",`${d.nome.trim()}: investimento ${fmt(c.inv)}, faturamento ${fmt(c.fat)}/mês, payback ${mesesTxt(c.pay)} — entrou como Oportunidade`,{cat:"alteracao"}); }
+    const mud=!x||x.endereco!==endereco||x.lat==null; if(mud) geocodificarLoja(lid,{end,endereco});
+    ui.viab={...d,lojaId:lid}; toast(x?"Viabilidade atualizada":"Viabilidade salva — já está no Kanban (Oportunidades) e no Mapa"); render();
+  }catch(ex){ btn.disabled=false; err.textContent="Não foi possível salvar: "+msgErro(ex); }
+}
 
 /* ---------- Calculadora de Margem x Markup ---------- */
 function vMargem(){
@@ -4087,7 +4141,8 @@ function lojaForm(x,statusPreset){
   const F=(k,l,t)=>`<div class="field"><label for="lj_${k}">${l}</label><input type="${t||"text"}" id="lj_${k}" value="${esc(x[k]||"")}"></div>`;
   openModal(`<h2>${isNew?(st0==="base"?"Nova matriz / CD":"Nova loja"):esc(lojaNome(x))}</h2>
     <div class="cod-line">Código <b class="num">${esc(isNew?proxCodigo(S.lojas,"L",3):(x.codigo||"—"))}</b> · <span id="ljTipo">${st0==="base"?"base (matriz ou CD) — só para o mapa":lojaOper({status:st0})?"centro de custo":"funil de expansão"}</span></div>
-    ${statusPreset==="ativa"&&!isNew&&!lojaOper(x)?`<div class="banner lib-banner" style="margin:6px 0 0">Loja passando para <b>Ativa</b>: confira os dados e preencha as taxas da maquininha, royalties, cashback, mensalidade e energia abaixo.</div>`:""}
+    ${statusPreset==="ativa"&&!isNew&&!lojaOper(x)?`<div class="banner lib-banner" style="margin:6px 0 0">Loja passando para <b>Ativa</b>: complete os dados que faltam — ${tipoNeg()==="mercado"?"CNPJ, ":""}${esc(voc().resp.toLowerCase())}, telefone, e-mail e data de inauguração — e preencha as taxas da maquininha, royalties, cashback, mensalidade e energia abaixo.</div>`:""}
+    ${statusPreset==="prospeccao"&&!isNew&&lojaStatus(x)!=="prospeccao"?`<div class="banner lib-banner" style="margin:6px 0 0">Passando para <b>Em prospecção</b>: preencha ${esc(voc().resp.toLowerCase())}, telefone, nº de unidades e o cashback previsto.${x.viab?" Os dados da viabilidade já estão aqui.":""}</div>`:""}
     <form id="fLj" novalidate class="fcol">
       <div class="row">${F("condominio",voc().nomeLbl)}${F("cnpj",voc().docLbl)}</div>
       <div class="row">${F("sindico",voc().resp)}${F("inauguracao","Data de inauguração","date")}</div>
@@ -4134,6 +4189,10 @@ function lojaForm(x,statusPreset){
         for(const [k,t] of reqEnd){ if(!d.end[k]){ err.textContent="Informe "+t+" do endereço."; $("#lj_"+k).focus(); return; } }
         if(d.end.cep&&digitos(d.end.cep).length!==8){ err.textContent="O CEP deve ter 8 dígitos."; $("#lj_cep").focus(); return; }
         for(const [k,t] of req){ if(!d[k]){ err.textContent="Informe "+t+"."; $("#lj_"+k).focus(); return; } }
+        { const veio=isNew?null:lojaStatus(x); const R=voc().resp.toLowerCase();
+          const fase = d.status!==veio ? (d.status==="prospeccao"?[["sindico","o "+R],["telefone","o telefone"],["unidades","o nº de unidades"],["cashPrev","o cashback previsto"]]
+              : d.status==="ativa"?[...(tipoNeg()==="mercado"?[["cnpj","o "+voc().docLbl]]:[]),["sindico","o "+R],["telefone","o telefone"],["email","o e-mail"],["inauguracao","a data de inauguração"]]:[]) : [];
+          for(const [k,t] of fase){ const v=k==="cashPrev"?d.cashPrev:d[k]; if(v==null||v===""){ err.textContent=`Para passar para ${LOJA_ST[d.status].nome}, informe ${t}.`; const el=$("#lj_"+k); if(el) el.focus(); return; } } }
         if(d.cnpj&&digitos(d.cnpj).length!==14){ err.textContent="O CNPJ do condomínio deve ter 14 dígitos."; $("#lj_cnpj").focus(); return; }
         if(d.cnpj) d.cnpj=fmtDoc(d.cnpj);
         if(d.email&&!/^\S+@\S+\.\S+$/.test(d.email)){ err.textContent="E-mail inválido."; $("#lj_email").focus(); return; }
@@ -5068,7 +5127,7 @@ function setConn(){
   const t=$("#connTxt"), dot=$("#connDot"); if(!t) return;
   dot.className="dot "+(S.me?"on":"");
   const th=S.me ? `<b>${esc(S.me.name)}</b><br>${esc(PAPEIS[S.claims.papel]||"")}` : ""; if(t.dataset.h!==th){ t.innerHTML=th; t.dataset.h=th; }
-  const mb=$("#meBox"); if(mb){ const h=S.me?`<button class="lnk" data-act="trocar-senha">Trocar senha</button><button class="lnk" data-act="sair">Sair</button><div id="versaoApp" class="versao-app">versão 111 · 22/12/2026</div>`:""; if(mb.dataset.h!==h){ mb.innerHTML=h; mb.dataset.h=h; } }
+  const mb=$("#meBox"); if(mb){ const h=S.me?`<button class="lnk" data-act="trocar-senha">Trocar senha</button><button class="lnk" data-act="sair">Sair</button><div id="versaoApp" class="versao-app">versão 112 · 22/12/2026</div>`:""; if(mb.dataset.h!==h){ mb.innerHTML=h; mb.dataset.h=h; } }
   const tb=$("#tenantBox");
   if(tb){ if(plat()){ const ts=[...S.tenants].sort((a,b)=>tNome(a).localeCompare(tNome(b)));
       const html=S.tid?`<span class="tb-l">Você está no cliente</span><select id="tenSel" aria-label="Trocar de cliente">${ts.map(t=>opt(t.id,tNome(t),S.tid)).join("")}</select><button class="btn sm tb-back" data-act="voltar-rede">← Voltar à área master</button>`:`<span class="tb-l">Área master</span><span class="tb-sub">${esc(PAPEIS[S.claims.papel])}</span>`;
@@ -6107,12 +6166,11 @@ document.addEventListener("click",async e=>{
   if(act==="kb-nova"&&podeFunil()){ lojaForm(null,a.dataset.st); return; }
   if(act==="loja-ganha"&&podeFunil()){ const l=S.lojas.find(x=>x.id===id); if(l) lojaForm(l,"ativa"); return; }
   if(act==="raio-centro"&&isAdm()){ centralizarMapa(); RAIO_MARCANDO=true; const el=$("#mapaLojas"); if(el) el.style.cursor="crosshair"; const i=$("#raioInfo"); if(i) i.textContent="Clique no mapa onde fica o centro do seu raio de operação."; return; }
-  if(act==="viab-salvar"){ const d=viabLe(); const c=viabConta(d); if(!(c.inv>0)||!(c.fat>0)){ toast("Preencha o investimento e o faturamento previsto."); return; }
-    const l=viabLista(); d.em=HOJE; d.nome=d.nome.trim()||`Simulação ${l.length+1}`; const i=l.findIndex(x=>x.nome===d.nome); if(i>=0) l[i]=d; else l.unshift(d);
-    try{ localStorage.setItem(VIAB_KEY(),JSON.stringify(l.slice(0,50))); }catch(e){} ui.viab=d; render(); toast(i>=0?"Simulação atualizada":"Simulação salva"); return; }
+  if(act==="viab-salvar"){ if(podeFunil()) viabSalvar(a); return; }
   if(act==="viab-limpar"){ ui.viab={margem:"15"}; render(); return; }
-  if(act==="viab-abrir"){ const x=viabLista()[+a.dataset.v]; if(x){ ui.viab=x; render(); window.scrollTo(0,0); } return; }
-  if(act==="viab-excluir"){ confirmBtn(a,"Confirmar",()=>{ const l=viabLista(); l.splice(+a.dataset.v,1); try{ localStorage.setItem(VIAB_KEY(),JSON.stringify(l)); }catch(e){} render(); toast("Simulação excluída"); }); return; }
+  if(act==="viab-abrir"){ const l=lojaBy(id); if(l){ ui.viab=viabDeLoja(l); ui.lojasVis="viab"; render(); window.scrollTo(0,0); } return; }
+  if(act==="viab-excluir"&&podeFunil()){ const l=lojaBy(id); if(!l) return; const usos=S.lanc.filter(x=>x.centro===l.id).length+S.ag.filter(x=>x.lojaId===l.id).length; const apaga=lojaStatus(l)==="oportunidade"&&!usos;
+    confirmBtn(a,apaga?"Excluir oportunidade":"Tirar a viabilidade",async()=>{ try{ if(apaga) await del("lojas",l.id); else { const {id:_i,viab:_v,...rest}=l; await save("lojas",l.id,rest); } if((ui.viab||{}).lojaId===l.id) ui.viab={margem:"15"}; toast(apaga?"Oportunidade excluída":"Viabilidade retirada da loja"); }catch(e){} }); return; }
   if(act==="raio-salvar"&&isAdm()){ const km=+(($("#raioKm")||{}).value)||5; const atual=(S.cfg&&S.cfg.raioOp)||{}; const c=RAIO_TMP||(atual.lat!=null?atual:null);
     if(!c){ toast("Clique em “Marcar centro no mapa” primeiro."); return; } const raio={lat:c.lat,lng:c.lng,km};
     FB.sb.rpc("salvar_raio_tenant",{p_tid:S.tid,p_raio:raio}).then(({error})=>{ if(error){ toast(msgErro(error)); return; } S.cfg=S.cfg||{}; S.cfg.raioOp=raio; RAIO_TMP=null; atualizarTabelas("config"); render(); toast(`Raio de operação salvo: ${km} km`); diario("Raio de operação definido",`${km} km`,{cat:"alteracao"}); }); return; }
