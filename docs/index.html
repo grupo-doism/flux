@@ -624,6 +624,10 @@ table.cmv select.cmv-cat{max-width:200px;font-size:12px}
 .pg-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px}.pg-top .flabel{margin:0}
 .emp-l{display:grid;grid-template-columns:1fr 2fr auto auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.emp-l input{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:8px}
 .emp-sel,.reg-sel{font:inherit;font-size:12px;padding:3px 6px;border:1px solid var(--line);border-radius:6px;max-width:170px;display:block}
+#viabF .row,#mgF .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}#mgF .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}@media (max-width:700px){#viabF .row,#mgF .row,#mgF .row3{grid-template-columns:1fr}}
+.viab-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}.viab-kpis .kpi{padding:12px 14px}.viab-kpis .val{font-size:20px}
+.conta-exp p{margin:0 0 8px;line-height:1.5}.conta-exp{font-size:14px}.mg-sug{background:#F2FBF6;border:1px solid #BDEFD3;border-radius:10px;padding:10px 12px;margin-top:10px}
+#lRat .env-rat-l .chkline{margin:0}
 .env-rat{border:1px solid #BDEFD3;background:#F2FBF6;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
 .env-rat-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.env-rat-h .seg button{padding:2px 10px}
 .env-rat-l{display:grid;grid-template-columns:1fr 120px 110px;gap:8px;align-items:center}.env-rat-l input{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;text-align:right}
@@ -959,6 +963,7 @@ function agendarCodigos(){ clearTimeout(codT); codT=setTimeout(async()=>{
 
 /* ---------- nav ---------- */
 const ICONS = {
+  margem:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/>',
   crm:'<rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="10" rx="1.5"/><rect x="17" y="4" width="4" height="13" rx="1.5"/>',
   assinaturas:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>',
   conciliacao:'<path d="M4 7h11M4 7l3-3M4 7l3 3M20 17H9M20 17l-3-3M20 17l-3 3"/>',
@@ -991,8 +996,8 @@ const ICONS = {
   config:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>'
 };
 const VIEWS_T = [
-  ["painel","Dashboard"],["receber","Contas a receber"],["pagar","Contas a pagar"],["fluxo","Fluxo de caixa"],["dre","DRE financeiro"],["desempenho","Desempenho"],["conciliacao","Conciliação bancária"],
-  ["sep"],["cmv","Rateio de despesas"],["lancamentos","Lançamentos"],["fornecedores","Fornecedores"],["agenda","Agenda"],["lojas","Lojas"],["sep"],["chat","Bate-papo"],["chamados","Chamados"],["historico","Histórico"],["usuarios","Usuários"],["config","Configurações"]
+  ["painel","Dashboard"],["receber","Contas a receber"],["pagar","Contas a pagar"],["fluxo","Fluxo de caixa"],["dre","DRE financeiro"],["margem","Margem x Markup"],["desempenho","Desempenho"],["conciliacao","Conciliação bancária"],
+  ["sep"],["lancamentos","Lançamentos"],["fornecedores","Fornecedores"],["agenda","Agenda"],["lojas","Lojas"],["sep"],["chat","Bate-papo"],["chamados","Chamados"],["historico","Histórico"],["usuarios","Usuários"],["config","Configurações"]
 ];
 function viewsOk(){ if(plat()&&!S.tid){ return masterRede()?[["painelrede","Painel da rede"],["chamadosrede","Chamados"],["rede","Clientes"],["crm","CRM"],["assinaturas","Assinaturas"],["planorede","Plano de contas da rede"],["sep"],["equiperede","Equipe da rede"],["diariorede","Histórico da rede"],["meucad","Meu cadastro"]]:(ehBpo()?[["rede","Meus clientes"],["sep"],["meucad","Meu cadastro"]]:[["rede","Clientes"],["chamadosrede","Chamados"],["sep"],["meucad","Meu cadastro"]]); }
   const v=[]; if(S.tid) VIEWS_T.map(x=>x[0]==="lojas"?[x[0],voc().uns]:x).forEach(x=>{ if(x[0]==="chamados"&&!(gestorFranq()||obsTenant()||(plat()&&!ehBpo()))) return; if(x[0]==="historico"&&!(gestorFranq()||plat()||obsTenant())) return; if(x[0]==="chat"&&plat()&&!bpoTenant()) return; if(x[0]==="usuarios"&&!(gestorFranq()||plat())) return; if(x[0]==="envios") return; if((x[0]==="conciliacao"||x[0]==="cmv")&&minhasLojas()) return; if(x[0]==="cmv"&&lojasCmv().length<2) return; if(VIEW_MOD[x[0]]&&nivel(VIEW_MOD[x[0]])<1) return; if(x[0]==="sep"&&(!v.length||v[v.length-1][0]==="sep")) return; v.push(x); }); while(v.length&&v[v.length-1][0]==="sep") v.pop(); return v; }
@@ -3016,7 +3021,7 @@ function vLancamentos(){
   const f=ui.l; const rows=ordenar(f.semLoja?filtraLanc().filter(l=>!lojaBy(l.centro)):filtraLanc(),"lanc",ACC_LANC);
   const seg=(v,t)=>`<button data-f="l.tipo" data-v="${v}" aria-pressed="${f.tipo===v}">${t}</button>`;
   const rec=rows.filter(l=>l.tipo==="receita").reduce((a,l)=>a+l.valor,0), des=rows.filter(l=>l.tipo==="despesa").reduce((a,l)=>a+l.valor,0);
-  return header("Lançamentos",`${esc(ccLabel(ui.cc))} · todas as receitas e despesas, com quem lançou cada uma.`,`${isAdm()?`<button class="btn" data-act="imp-modelo" title="Planilha com o plano de contas atual (inclui as categorias que você criou), uma aba por loja">${DL_ICON}Modelo de planilha</button><button class="btn" data-act="imp-abrir">${DL_ICON.replace('M12 4v11M7 10l5 5 5-5','M12 15V4M7 9l5-5 5 5')}Importar planilha</button>`:""}<button class="btn pri" data-act="new-lanc" data-tipo="despesa">+ Novo lançamento</button>`)
+  return header("Lançamentos",`${esc(ccLabel(ui.cc))} · todas as receitas e despesas, com quem lançou cada uma.`,`${isAdm()?`<button class="btn" data-act="imp-modelo" title="Planilha com o plano de contas atual (inclui as categorias que você criou), uma aba por loja">${DL_ICON}Modelo de planilha</button><button class="btn" data-act="imp-abrir">${DL_ICON.replace('M12 4v11M7 10l5 5 5-5','M12 15V4M7 9l5-5 5 5')}Importar planilha</button>`:""}${lojasCmv().length>1&&!minhasLojas()&&(S.div||[]).length?`<button class="btn" data-nav="cmv" title="Rateios feitos antes, rateios em preenchimento e importação por planilha">⇄ Rateios anteriores</button>`:""}<button class="btn pri" data-act="new-lanc" data-tipo="despesa">+ Novo lançamento</button>`)
     + banners()
     + `<div class="toolbar">
         ${ccSelect()}
@@ -3149,10 +3154,12 @@ function vLojasLista(){
 }
 function vLojas(){
   const vis=ui.lojasVis||"lista";
-  const abas=`<div class="seg" style="margin:0 0 14px">${[["lista","Lista e dados da empresa"],["kanban","Kanban"],["mapa","Mapa"],["equip","Equipamentos"]].map(([k,t])=>`<button data-act="lojas-vis" data-v="${k}" aria-pressed="${vis===k}">${t}</button>`).join("")}</div>`;
+  const abas=`<div class="seg" style="margin:0 0 14px">${[["lista","Lista e dados da empresa"],["kanban","Kanban"],["mapa","Mapa"],["equip","Equipamentos"],["viab","Viabilidade"]].map(([k,t])=>`<button data-act="lojas-vis" data-v="${k}" aria-pressed="${vis===k}">${t}</button>`).join("")}</div>`;
   const LL=limiteLojasHTML();
   if(vis==="lista"){ const h=vLojasLista(); const k=h.indexOf('<div class="grid g2e">'); return k>0?h.slice(0,k)+LL+abas+h.slice(k):LL+abas+h; }
   const topo=header(voc().uns,`Acompanhe o funil de expansão: oportunidades, prospecção, ${voc().uns.toLowerCase()} ativas, perdidas e inativas.`,vis==="equip"?(isAdm()||obsTenant()?`<button class="btn pri" data-act="equip-novo">+ Novo equipamento</button>`:""):isAdm()?`<button class="btn pri" data-act="new-loja">+ Nova ${voc().un.toLowerCase()}</button>`:obsTenant()?`<button class="btn pri" data-act="kb-nova" data-st="oportunidade">+ Nova oportunidade</button>`:"")+banners()+abas;
+  if(vis==="viab"){ setTimeout(viabCalc,0); }
+  if(vis==="viab") return header("Viabilidade de nova "+voc().un.toLowerCase(),"Simule o investimento numa loja que você vai implantar: quanto ela deve lucrar por mês, a rentabilidade, o ROI e em quanto tempo o investimento volta.","")+abas+vViab();
   return topo+LL+(vis==="kanban"?kanbanLojas():vis==="equip"?vEquip():mapaLojasHTML());
 }
 function limiteLojasHTML(){ if(plat()&&!S.tid) return ""; const PL=planoCliente(); if(PL.limLojas==null) return "";
@@ -3453,7 +3460,7 @@ function render(){
   if(S.tid&&!S.tenant&&ui.view!=="rede"){ main.innerHTML=`<div class="empty" style="padding-top:20vh">Abrindo o cliente…</div>`; return; }
   if(ui.cc&&ui.cc!=="matriz"&&ui.cc!=="lojas"&&S.lojas.length&&!lojaBy(ui.cc)) ui.cc="";
   if(S.role==="op"&&(ui.view==="receber"||ui.view==="pagar")) ui.view="painel";
-  const V={painel:vPainel,receber:()=>vContas("receita"),pagar:()=>vContas("despesa"),fluxo:vFluxo,dre:vDre,lancamentos:vLancamentos,cmv:vCmv,fornecedores:vFornecedores,agenda:vAgenda,lojas:vLojas,assinaturas:vAssinaturas,crm:vCrm,desempenho:vDesempenho,conciliacao:vConciliacao,usuarios:vUsuarios,config:vConfig,rede:vRede,chamados:vChamados,diario:vHistorico,historico:vHistorico,chat:vChat,envios:vEnvios,enviosrede:vEnviosRede,taxas:vTaxas,painelrede:vPainelRede,chamadosrede:vChamadosRede,planorede:vPlanoRede,equiperede:vEquipeRede,diariorede:vDiarioRede,meucad:vMeuCadastro}[ui.view];
+  const V={painel:vPainel,receber:()=>vContas("receita"),pagar:()=>vContas("despesa"),fluxo:vFluxo,dre:vDre,lancamentos:vLancamentos,cmv:vCmv,margem:vMargem,fornecedores:vFornecedores,agenda:vAgenda,lojas:vLojas,assinaturas:vAssinaturas,crm:vCrm,desempenho:vDesempenho,conciliacao:vConciliacao,usuarios:vUsuarios,config:vConfig,rede:vRede,chamados:vChamados,diario:vHistorico,historico:vHistorico,chat:vChat,envios:vEnvios,enviosrede:vEnviosRede,taxas:vTaxas,painelrede:vPainelRede,chamadosrede:vChamadosRede,planorede:vPlanoRede,equiperede:vEquipeRede,diariorede:vDiarioRede,meucad:vMeuCadastro}[ui.view];
   if(!V) ui.view="painel";
   main.innerHTML=(V||vPainel)()+RODAPE_LEGAL;
   if(ui.view==="lojas") bindMatriz();
@@ -3558,8 +3565,9 @@ function lancForm(l,tipoDefault){
       <div class="sect">Dados do lançamento</div>
       <div class="row">
         <div class="field"><label for="lCat">Categoria</label><select id="lCat">${opt("","Selecione…","")}${catOptions(tipo,l.categoria)}</select></div>
-        <div class="field"><label for="lCen">Loja</label><select id="lCen">${opt("",centros().length?"Selecione a loja…":"Cadastre uma loja primeiro (em Lojas)",lojaBy(l.centro)?l.centro:"")}${cenOptions(l.centro)}</select></div>
+        <div class="field"><label for="lCen">Loja</label><select id="lCen">${opt("",centros().length?"Selecione a loja…":"Cadastre uma loja primeiro (em Lojas)",lojaBy(l.centro)?l.centro:"")}${cenOptions(l.centro)}${isNew&&lojasCmv().length>1&&!minhasLojas()?`<option value="__todas" ${tipo==="receita"?"hidden":""}>Operação toda — ratear entre as lojas</option>`:""}</select></div>
       </div>
+      ${isNew&&lojasCmv().length>1&&!minhasLojas()?ratBoxHTML():""}
       <div class="row3">
         <div class="field"><label for="lData">Data do lançamento</label><input type="date" id="lData" value="${esc(l.dataLanc||l.venc||HOJE)}"></div>
         <div class="field"><label for="lForma">Forma de pagamento</label><select id="lForma">${opt("","Selecione…",l.forma)}${FORMAS_PAG.map(f=>opt(f,f,l.forma)).join("")}${l.forma&&!FORMAS_PAG.includes(l.forma)?opt(l.forma,l.forma,l.forma):""}</select></div>
@@ -3627,10 +3635,12 @@ function lancForm(l,tipoDefault){
           : `<div class="banner info" style="margin:0">Lançamento <b>automático</b> (${nome}): ${esc(l.obs||"")} ${l.pago?"Já foi pago, então não muda mais.":"Você pode <b>ajustar o valor ou o vencimento deste mês</b> aqui; o valor ajustado deixa de ser recalculado. A regra fica no cadastro da loja (Lojas)."}</div>`);
         const bv=$("#lAutoVolta"); if(bv) bv.addEventListener("click",()=>confirmBtn(bv,`Confirmar: voltar para ${calc==null?"—":fmt(calc)}`,async()=>{ try{ await save("lanc",l.id,{...l,valor:calc,autoValor:calc,venc:l.autoVenc||l.venc,valorPendente:false}); diario("Royalties/cashback: voltou ao automático",`#${l.numero||""} ${l.descricao} → ${fmt(calc)}`,{cat:"alteracao"}); closeModal(); toast("Voltou ao cálculo automático"); agendarAuto(); }catch(e){} })); }
       const T=()=>$("#lTipo").value;
+      ratLiga(m);
       m.querySelectorAll("[data-tp]").forEach(b=>b.addEventListener("click",()=>{
         const t=b.dataset.tp; $("#lTipo").value=t; m.querySelectorAll("[data-tp]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.tp===t));
         const cur=$("#lCat").value; $("#lCat").innerHTML=opt("","Selecione…","")+catOptions(t,cur);
         const jp=$("#lJaPagoTxt"); if(jp) jp.textContent=t==="receita"?"Já foi recebido":"Já foi pago"; updHint();
+        const ot=$("#lCen")&&$("#lCen").querySelector('option[value="__todas"]'); if(ot){ ot.hidden=t==="receita"; if(t==="receita"&&$("#lCen").value==="__todas"){ $("#lCen").value=""; ratMostra(); } }
       }));
       /* fornecedor: busca e cadastro automático */
       const emp=$("#lfEmp"), doc=$("#lfDoc"), hid=$("#lfId"), list=$("#lfList"), troca=$("#lfTroca");
@@ -3708,13 +3718,17 @@ function lancForm(l,tipoDefault){
         const algumForn=campos.some(c=>c.value.trim());
         if(!fid&&algumForn){ if(!fornValidate("lf",err)) return; const dup=fornPorDoc(doc.value)||(!digitos(doc.value)?fornPorNome(emp.value):null); if(dup) fid=dup.id; else novoForn=true; }
         if(!$("#lCat").value) return fail("Escolha a categoria — ela define onde o valor entra no DRE.",$("#lCat"));
-        if(!$("#lCen").value||!lojaBy($("#lCen").value)) return fail(centros().length?"Escolha a loja do lançamento.":"Cadastre uma loja primeiro (menu Lojas) — todo lançamento pertence a uma loja.",$("#lCen"));
+        const ehRat=isNew&&$("#lCen").value==="__todas"; let RT=null;
+        if(ehRat){ if(tipo!=="despesa") return fail("Rateio é só para despesas.",$("#lCen")); RT=ratCalc(); if(!RT.ok) return fail(RT.modo==="pct"?"O rateio precisa fechar 100% (veja o Restante).":"A soma das lojas precisa ser igual ao valor total (veja o Restante).",$("#lRat")); }
+        else if(!$("#lCen").value||!lojaBy($("#lCen").value)) return fail(centros().length?"Escolha a loja do lançamento.":"Cadastre uma loja primeiro (menu Lojas) — todo lançamento pertence a uma loja.",$("#lCen"));
         if(!dataLanc) return fail("Informe a data do lançamento.",$("#lData"));
         if(!$("#lForma").value) return fail("Escolha a forma de pagamento.",$("#lForma"));
         const varv = isNew ? cond==="rv" : ehVariavel(l);
         if(varv){ if($("#lValor").value.trim()&&!(valor>=0)) return fail("Valor inválido — use números, ex.: 1.250,00.",$("#lValor")); }
         else if(!(valor>0)) return fail("Informe um valor maior que zero, por exemplo 1.250,00.",$("#lValor"));
         { const sc=e.submitter&&e.submitter.dataset.scope; if(!isNew&&autoEscopo(l)&&(sc==="next"||sc==="all")){ const b=e.submitter; b.disabled=true; try{ await aplicarEscopoAuto(l,sc,valor,($("#lVenc")||{}).value,$("#lForma").value); }catch(ex){ b.disabled=false; } return; } }
+        if(ehRat&&(cond==="rf"||cond==="rv")) return fail("O rateio entre lojas funciona para despesas à vista ou parceladas. Para recorrente, lance em cada loja.");
+        if(ehRat&&!(valor>0)) return fail("Informe o valor total para ratear.",$("#lValor"));
         if(isNew&&(cond==="rf"||cond==="rv")){ if(!$("#lR1").value) return fail("Informe a data do 1º pagamento.",$("#lR1")); if($("#lRFim").value&&$("#lRFim").value<mkey($("#lR1").value)) return fail("O último mês não pode ser antes do 1º pagamento.",$("#lRFim")); }
         const venc=$("#lVenc")?$("#lVenc").value:"";
         if(isNew&&cond==="1"&&!venc) return fail("Informe a data de pagamento.",$("#lVenc"));
@@ -3744,7 +3758,8 @@ function lancForm(l,tipoDefault){
             alvoAnx=l.id;
           } else {
             const numero=proxNumero(), criado=new Date().toISOString(), criadoPor=(S.me&&S.me.id)||null;
-            if(cond==="rf"||cond==="rv"){
+            if(ehRat){ alvoAnx=await salvarRateioLanc(RT,base,cond,valor,venc,cond==="1"&&$("#lJaPago").checked,parcs,numero,criadoPor,criado,qtdV); }
+            else if(cond==="rf"||cond==="rv"){
               const r1=$("#lR1").value, rid_=newId("rec");
               const recDoc={tipo,descricao:desc,categoria:base.categoria,centro:base.centro,forma:base.forma,fornecedorId:fid,obs:base.obs,valor:valor>0?valor:0,variavel:cond==="rv",dia:+r1.slice(8,10),inicio:mkey(r1),vencInicio:r1,ativa:true,fim:$("#lRFim").value||null,pulados:[],numero,criadoPor,criado};
               await save("rec",rid_,recDoc);
@@ -3757,13 +3772,186 @@ function lancForm(l,tipoDefault){
               const g=rid();
               for(let i=0;i<parcs.length;i++){ const pid=newId("lanc"); if(i===0) alvoAnx=pid; await save("lanc",pid,{...base,qtdVendas:i===0?qtdV:0,valor:parcs[i].valor,venc:parcs[i].venc,forma:parcs[i].forma||base.forma,sinal:!!parcs[i].sinal,pix:/pix/i.test(parcs[i].forma||base.forma)?base.pix:"",pago:null,numero,parcela:`${i+1}/${parcs.length}${parcs[i].sinal?" (sinal)":""}`,grupoRec:g,criadoPor,criado}); }
             }
-            toast(`Lançamento #${numero} salvo${cond==="p"?` em ${parcs.length} parcelas`:cond==="rf"?" — recorrente fixa, gerada mês a mês":cond==="rv"?" — recorrente variável: informe o valor a cada mês":""}${fnovo?` · fornecedor ${fnovo.codigo} cadastrado`:""}`);
+            if(ehRat) toast(`Lançamento #${numero} rateado entre ${Object.keys(RT.partes).length} lojas${cond==="p"?` em ${parcs.length} parcelas`:""}${fnovo?` · fornecedor ${fnovo.codigo} cadastrado`:""}`); else toast(`Lançamento #${numero} salvo${cond==="p"?` em ${parcs.length} parcelas`:cond==="rf"?" — recorrente fixa, gerada mês a mês":cond==="rv"?" — recorrente variável: informe o valor a cada mês":""}${fnovo?` · fornecedor ${fnovo.codigo} cadastrado`:""}`);
           }
           if(anxPend.length&&alvoAnx){ try{ btn.textContent="Enviando anexos…"; await anexarArquivos(alvoAnx,anxPend); toast(`Salvo com ${anxPend.length} anexo(s)`); }catch(ea){ toast("O lançamento foi salvo, mas o anexo não: "+msgErro(ea)); } }
           closeModal();
         }catch(ex){ btn.disabled=false; const er=$("#lErr"); if(er){ er.textContent="Não foi possível salvar: "+msgErro(ex); er.scrollIntoView({block:"center"}); } console.error(ex); }
       });
     }, isNew);
+}
+
+/* ---------- Rateio dentro do lançamento de despesa ---------- */
+const RAT_KEY = () => "fx_rat_"+(S.tid||"");
+function ratMem(){ try{ return JSON.parse(localStorage.getItem(RAT_KEY())||"null"); }catch(e){ return null; } }
+function ratBoxHTML(){
+  const mem=ratMem(); const ls=lojasCmv(); const comMem=mem&&mem.pcts&&ls.some(l=>mem.pcts[l.id]>0);
+  return `<div id="lRat" class="env-rat" hidden tabindex="-1"><div class="env-rat-h"><b>Rateio entre as lojas</b><div class="seg" id="lRM"><button type="button" data-rm="pct" aria-pressed="true">%</button><button type="button" data-rm="valor" aria-pressed="false">R$</button></div>
+      <span class="note">${comMem?"Preenchido com a divisão do último rateio — ajuste se precisar.":"Marque as lojas que entram e digite a parte de cada uma."}</span></div>
+    ${ls.map(l=>{ const pc=comMem?(+mem.pcts[l.id]||0):0; const on=comMem?pc>0:true;
+      return `<div class="env-rat-l"><label class="chkline"><input type="checkbox" class="lr-ck" data-l="${l.id}" ${on?"checked":""}> ${esc(lojaNome(l))}</label><input class="lr-in" data-l="${l.id}" data-n="${esc(lojaNome(l))}" inputmode="decimal" placeholder="0" value="${pc?pctTxt(pc):""}" ${on?"":"disabled"} aria-label="Parte de ${esc(lojaNome(l))}"><small class="note lr-c" data-l="${l.id}">—</small></div>`; }).join("")}
+    <div class="env-rat-f">Restante: <b id="lResto">100%</b> <button type="button" class="icon-btn" id="lRIgual">Dividir igualmente</button></div>
+    <p class="note" style="margin:0">Cada loja recebe um lançamento com a parte dela (mesmo número, mesma categoria), que aparece em Contas a pagar, no Fluxo e no DRE de cada loja.</p></div>`;
+}
+const ratModo = () => { const b=document.querySelector('#lRM [aria-pressed="true"]'); return b?b.dataset.rm:"pct"; };
+function ratCalc(){
+  const modo=ratModo(); const tot=parseMoney(($("#lValor")||{}).value||"");
+  const partes={}; let soma=0;
+  document.querySelectorAll("#lRat .lr-in").forEach(i=>{ const ck=document.querySelector(`#lRat .lr-ck[data-l="${i.dataset.l}"]`); if(ck&&!ck.checked) return; const raw=i.value.trim(); if(!raw) return;
+    const v=modo==="pct"?pctNum(raw):parseMoney(raw); if(isFinite(v)&&v>0){ partes[i.dataset.l]={nome:i.dataset.n,v}; soma+=v; } });
+  const ids=Object.keys(partes); let acc=0;
+  ids.forEach((id,k)=>{ const p=partes[id];
+    if(modo==="pct"){ p.pct=p.v; p.valor=(isFinite(tot)&&tot>0)?(k===ids.length-1&&Math.abs(soma-100)<0.001?tot-acc:Math.round(tot*p.v/100)):null; }
+    else { p.valor=p.v; p.pct=(isFinite(tot)&&tot>0)?Math.round(p.v/tot*10000)/100:null; }
+    if(p.valor) acc+=p.valor; delete p.v; });
+  const resto=modo==="pct"?Math.round((100-soma)*100)/100:((isFinite(tot)?tot:0)-soma);
+  const ok=ids.length>0&&(modo==="pct"?Math.abs(soma-100)<0.001:(isFinite(tot)&&tot>0&&resto===0));
+  return {modo,partes,resto,ok,tot};
+}
+function ratAtualiza(){ const box=$("#lRat"); if(!box||box.hidden) return; const r=ratCalc();
+  box.querySelectorAll(".lr-c").forEach(c=>{ const p=r.partes[c.dataset.l]; c.textContent=p?(r.modo==="pct"?(p.valor?fmt(p.valor):"—"):(p.pct!=null?pctTxt(p.pct)+"%":"—")):"—"; });
+  const el=$("#lResto"); if(el){ el.textContent=r.ok?"✓ fechado":(r.modo==="pct"?pctTxt(r.resto)+"%":fmt(r.resto)); el.className=r.ok?"pos":"neg"; } }
+function ratMostra(){ const sel=$("#lCen"), box=$("#lRat"); if(!sel||!box) return; box.hidden=sel.value!=="__todas"; ratAtualiza(); }
+function ratLiga(m){ const box=$("#lRat"); if(!box) return;
+  $("#lCen").addEventListener("change",ratMostra);
+  $("#lValor").addEventListener("input",ratAtualiza);
+  box.addEventListener("input",e=>{ if(e.target.classList.contains("lr-in")) ratAtualiza(); });
+  box.addEventListener("change",e=>{ const t=e.target; if(!t.classList.contains("lr-ck")) return; const i=box.querySelector(`.lr-in[data-l="${t.dataset.l}"]`); if(i){ i.disabled=!t.checked; if(!t.checked) i.value=""; } ratAtualiza(); });
+  box.querySelectorAll("[data-rm]").forEach(b=>b.addEventListener("click",()=>{ const antes=ratCalc(); const novo=b.dataset.rm; if(novo===antes.modo) return;
+    box.querySelectorAll("[data-rm]").forEach(x=>x.setAttribute("aria-pressed",x===b));
+    box.querySelectorAll(".lr-in").forEach(i=>{ const p=antes.partes[i.dataset.l]; if(!p){ i.value=""; return; } i.value=novo==="pct"?(p.pct!=null?pctTxt(p.pct):""):(p.valor?moneyIn(p.valor):""); i.placeholder=novo==="pct"?"0":"0,00"; });
+    ratAtualiza(); }));
+  $("#lRIgual").addEventListener("click",()=>{ const ins=[...box.querySelectorAll(".lr-in")].filter(i=>!i.disabled); if(!ins.length){ toast("Marque ao menos uma loja."); return; }
+    if(ratModo()==="pct"){ const n=ins.length, b=Math.floor(10000/n)/100; ins.forEach((i,k)=>i.value=pctTxt(k===n-1?Math.round((100-b*(n-1))*100)/100:b)); }
+    else { const tot=parseMoney($("#lValor").value||""); if(!(tot>0)){ toast("Informe o valor total primeiro."); $("#lValor").focus(); return; } const n=ins.length, b=Math.floor(tot/n); ins.forEach((i,k)=>i.value=moneyIn(k===n-1?tot-b*(n-1):b)); }
+    ratAtualiza(); });
+  ratMostra();
+}
+async function salvarRateioLanc(RT,base,cond,valor,venc,jaPago,parcs,numero,criadoPor,criado,qtdV){
+  const ids=Object.keys(RT.partes); const g=rid(); let primeiro=null;
+  const fr=id=>RT.partes[id].valor/valor;
+  try{ const pcts={}; ids.forEach(id=>pcts[id]=RT.partes[id].pct); localStorage.setItem(RAT_KEY(),JSON.stringify({modo:RT.modo,pcts,em:HOJE})); }catch(e){}
+  const extra=id=>({rateioGrupo:g,rateio:{modo:RT.modo,pct:RT.partes[id].pct,total:valor,lojas:ids.length},obs:[base.obs,`Rateio entre ${ids.length} lojas: ${pctTxt(RT.partes[id].pct)}% de ${fmt(valor)}.`].filter(Boolean).join("\n")});
+  if(cond==="p"){
+    const porLoja={}; ids.forEach(id=>porLoja[id]=[]);
+    parcs.forEach(pa=>{ let acc=0; ids.forEach((id,k)=>{ const v=k===ids.length-1?pa.valor-acc:Math.round(pa.valor*fr(id)); acc+=v; porLoja[id].push(v); }); });
+    for(const id of ids){ const gl=rid();
+      for(let i=0;i<parcs.length;i++){ const pid=newId("lanc"); if(!primeiro) primeiro=pid;
+        await save("lanc",pid,{...base,...extra(id),centro:id,qtdVendas:0,valor:porLoja[id][i],venc:parcs[i].venc,forma:parcs[i].forma||base.forma,sinal:!!parcs[i].sinal,pix:/pix/i.test(parcs[i].forma||base.forma)?base.pix:"",pago:null,numero,parcela:`${i+1}/${parcs.length}${parcs[i].sinal?" (sinal)":""}`,grupoRec:gl,criadoPor,criado}); } }
+  } else {
+    for(const id of ids){ const pid=newId("lanc"); if(!primeiro) primeiro=pid;
+      await save("lanc",pid,{...base,...extra(id),centro:id,qtdVendas:0,valor:RT.partes[id].valor,venc,pago:jaPago?venc:null,numero,parcela:"",criadoPor,criado}); }
+  }
+  diario("Despesa rateada entre lojas",`#${numero} ${base.descricao}: ${fmt(valor)} → `+ids.map(id=>`${RT.partes[id].nome} ${pctTxt(RT.partes[id].pct)}% (${fmt(RT.partes[id].valor)})`).join(", "),{cat:"lancamento"});
+  return primeiro;
+}
+
+/* ---------- Viabilidade de nova loja ---------- */
+const VIAB_KEY = () => "fx_viab_"+(S.tid||"");
+const viabLista = () => { try{ return JSON.parse(localStorage.getItem(VIAB_KEY())||"[]"); }catch(e){ return []; } };
+const VIAB_CAMPOS=[["taxa","Taxa de franquia"],["obra","Obra e instalação"],["equip","Equipamentos"],["estoque","Estoque inicial"],["giro","Capital de giro"],["outros","Outros investimentos"]];
+const pctFmt = v => isFinite(v)?v.toLocaleString("pt-BR",{maximumFractionDigits:1})+"%":"—";
+const mesesTxt = m => { if(!isFinite(m)||m<=0) return "—"; const t=Math.ceil(m); const a=Math.floor(t/12), r=t%12; return `${m.toLocaleString("pt-BR",{maximumFractionDigits:1})} meses`+(a?` (${a} ano${a>1?"s":""}${r?` e ${r} ${r>1?"meses":"mês"}`:""})`:""); };
+function vViab(){
+  const d=ui.viab||{margem:"15"};
+  const lista=viabLista();
+  return `<div class="grid g2e viab">
+    <div class="panel" style="align-self:start"><h2>Dados da nova ${esc(voc().un.toLowerCase())}</h2>
+      <form id="viabF" class="fcol" onsubmit="return false">
+        <div class="field"><label for="vbNome">Nome da simulação</label><input type="text" id="vbNome" value="${esc(d.nome||"")}" placeholder="Ex.: Condomínio Jardim das Flores"></div>
+        <div class="sect">Investimento</div>
+        <div class="row">${VIAB_CAMPOS.map(([k,t])=>`<div class="field"><label for="vb_${k}">${t} (R$)${k==="taxa"?"":' <small class="note">opcional</small>'}</label><input type="text" id="vb_${k}" inputmode="decimal" placeholder="0,00" value="${esc(d[k]||"")}"></div>`).join("")}</div>
+        <div class="sect">Operação prevista</div>
+        <div class="row"><div class="field"><label for="vbFat">Faturamento mensal previsto (R$)</label><input type="text" id="vbFat" inputmode="decimal" placeholder="0,00" value="${esc(d.fat||"")}"></div>
+          <div class="field"><label for="vbMg">Margem de lucro prevista (%)</label><input type="text" id="vbMg" inputmode="decimal" value="${esc(d.margem==null?"15":d.margem)}"><span class="note">Sugestão: 15%. É o quanto sobra do faturamento depois de todos os custos e despesas.</span></div></div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button type="button" class="btn" data-act="viab-limpar">Limpar</button><button type="button" class="btn pri" data-act="viab-salvar">Salvar simulação</button></div>
+      </form></div>
+    <div class="panel" style="align-self:start"><h2>Resultado</h2><div id="viabRes"></div></div>
+  </div>
+  <div class="panel"><h2>Simulações salvas<small>${lista.length} · ficam salvas neste navegador</small></h2>
+    ${lista.length?`<div class="tbl-wrap"><table><thead><tr><th>Simulação</th><th class="r">Investimento</th><th class="r">Faturamento/mês</th><th class="r">Margem</th><th class="r">Lucro/mês</th><th class="r">Rentab./mês</th><th class="r">ROI 12 meses</th><th class="r">Payback</th><th></th></tr></thead>
+      <tbody>${lista.map((x,i)=>{ const c=viabConta(x); return `<tr><td><b>${esc(x.nome||"Sem nome")}</b><div class="meta">${dBR(x.em||HOJE)}</div></td><td class="r num">${fmt(c.inv)}</td><td class="r num">${fmt(c.fat)}</td><td class="r num">${pctFmt(c.mg)}</td><td class="r num">${fmt(c.lucro)}</td><td class="r num">${pctFmt(c.rent)}</td><td class="r num">${pctFmt(c.roi)}</td><td class="r num">${c.pay>0?mesesTxt(c.pay).replace(/ \(.*/,""):"—"}</td>
+        <td class="r" style="white-space:nowrap"><button class="icon-btn" data-act="viab-abrir" data-v="${i}">Abrir</button><button class="icon-btn" data-act="viab-excluir" data-v="${i}">Excluir</button></td></tr>`; }).join("")}</tbody></table></div>`
+      :'<div class="empty">Nenhuma simulação salva ainda. Preencha os dados e clique em “Salvar simulação” para comparar pontos diferentes.</div>'}</div>`;
+}
+function viabLe(){ const o={nome:($("#vbNome")||{}).value||"",fat:($("#vbFat")||{}).value||"",margem:($("#vbMg")||{}).value||""}; VIAB_CAMPOS.forEach(([k])=>o[k]=($("#vb_"+k)||{}).value||""); return o; }
+function viabConta(d){
+  const inv=VIAB_CAMPOS.reduce((a,[k])=>{ const v=parseMoney(d[k]||""); return a+(isFinite(v)&&v>0?v:0); },0);
+  const fat=(v=>isFinite(v)&&v>0?v:0)(parseMoney(d.fat||"")); const mg=pctNum(d.margem==null||d.margem===""?"15":d.margem);
+  const lucro=isFinite(mg)?Math.round(fat*mg/100):0;
+  const rent=inv>0?lucro/inv*100:NaN, roi=inv>0?(lucro*12-inv)/inv*100:NaN, pay=lucro>0?inv/lucro:NaN;
+  return {inv,fat,mg,lucro,rent,roi,pay};
+}
+function viabCalc(){ const box=$("#viabRes"); if(!box) return; const d=viabLe(); ui.viab=d; const c=viabConta(d);
+  if(!(c.inv>0)||!(c.fat>0)){ box.innerHTML='<div class="empty">Preencha o investimento (pelo menos a taxa de franquia) e o faturamento mensal previsto.</div>'; return; }
+  const k=(lbl,val,sub,cls)=>`<div class="kpi"><span class="lbl">${lbl}</span><span class="val ${cls||""}">${val}</span><span class="sub">${sub}</span></div>`;
+  box.innerHTML=`<div class="viab-kpis">
+      ${k("Investimento total",fmt(c.inv),"soma de tudo o que sai antes de abrir")}
+      ${k("Lucro mensal previsto",fmt(c.lucro),`${pctFmt(c.mg)} de ${fmt(c.fat)}`,c.lucro>0?"pos":"neg")}
+      ${k("Rentabilidade mensal",pctFmt(c.rent),"quanto o lucro do mês rende sobre o investimento")}
+      ${k("ROI em 12 meses",pctFmt(c.roi),c.roi>=0?"o investimento já voltou e sobrou isso":"ainda falta recuperar isso do investimento",c.roi>=0?"pos":"neg")}
+      ${k("Payback",isFinite(c.pay)?c.pay.toLocaleString("pt-BR",{maximumFractionDigits:1})+" meses":"—",(mesesTxt(c.pay).match(/\((.*)\)/)||[,""])[1]+(c.pay>=12?" · ":"")+"tempo para o lucro pagar o investimento")}
+      ${k("Lucro em 12 meses",fmt(c.lucro*12),"lucro mensal × 12")}
+    </div>
+    <div class="conta-exp">
+      <p><b>Lucro mensal</b> = faturamento × margem = ${fmt(c.fat)} × ${pctFmt(c.mg)} = <b>${fmt(c.lucro)}</b></p>
+      <p><b>Rentabilidade mensal</b> = lucro mensal ÷ investimento = ${fmt(c.lucro)} ÷ ${fmt(c.inv)} = <b>${pctFmt(c.rent)}</b> ao mês</p>
+      <p><b>ROI em 12 meses</b> = (lucro de 12 meses − investimento) ÷ investimento = (${fmt(c.lucro*12)} − ${fmt(c.inv)}) ÷ ${fmt(c.inv)} = <b>${pctFmt(c.roi)}</b></p>
+      <p><b>Payback</b> = investimento ÷ lucro mensal = ${fmt(c.inv)} ÷ ${fmt(c.lucro)} = <b>${mesesTxt(c.pay)}</b></p>
+      <p class="note">É uma estimativa: considera o faturamento e a margem estáveis desde o primeiro mês, sem o tempo de maturação da ${esc(voc().un.toLowerCase())}.</p>
+    </div>`; }
+
+/* ---------- Calculadora de Margem x Markup ---------- */
+function vMargem(){
+  const d=ui.mg||{};
+  setTimeout(mgCalc,0);
+  const f=(id,lbl,ph,nota)=>`<div class="field"><label for="${id}">${lbl}</label><input type="text" id="${id}" inputmode="decimal" placeholder="${ph}" value="${esc(d[id]||"")}">${nota?`<span class="note">${nota}</span>`:""}</div>`;
+  return header("Margem x Markup","Preencha os dados de um produto: a calculadora mostra a margem e o markup, com a conta de cada um, e sugere o preço para a margem que você quer.","")
+   + `<div class="grid g2e">
+    <div class="panel" style="align-self:start"><h2>Dados do produto</h2>
+      <form id="mgF" class="fcol" onsubmit="return false">
+        <div class="field"><label for="mgNome">Produto <small class="note">opcional</small></label><input type="text" id="mgNome" value="${esc(d.mgNome||"")}" placeholder="Ex.: Refrigerante lata 350 ml"></div>
+        <div class="row">${f("mgCusto","Custo do produto (R$)","0,00","quanto você paga por unidade, com frete")}${f("mgPreco","Preço de venda (R$)","0,00","")}</div>
+        <div class="sect">Custos sobre a venda <small class="note">opcional</small></div>
+        <div class="row3">${f("mgImp","Impostos (%)","0","ex.: Simples Nacional")}${f("mgTaxa","Taxa de cartão (%)","0","")}${f("mgOutras","Outras (%)","0","comissão, royalties…")}</div>
+        <div class="sect">Preço sugerido</div>
+        <div class="row">${f("mgDesej","Margem que você quer (%)","30","a calculadora sugere o preço de venda")}<div></div></div>
+      </form></div>
+    <div class="panel" style="align-self:start"><h2>Resultado</h2><div id="mgRes"></div></div>
+  </div>
+  <div class="panel conta-exp"><h2>Qual a diferença?</h2>
+    <p><b>Margem</b> olha para o <b>preço de venda</b>: de cada R$ 100 que você vende, quanto sobra depois de pagar o produto. Conta: (preço − custo) ÷ preço.</p>
+    <p><b>Markup</b> olha para o <b>custo</b>: quanto você soma em cima do custo para chegar no preço. Conta: (preço − custo) ÷ custo — ou, como multiplicador, preço ÷ custo.</p>
+    <p class="note">Por isso os números são diferentes: um markup de 100% (dobrar o custo) dá uma margem de 50%. Para não errar no preço, decida a <b>margem</b> que você precisa e deixe a calculadora achar o markup.</p></div>`;
+}
+function mgCalc(){ const box=$("#mgRes"); if(!box) return;
+  const g=id=>($("#"+id)||{}).value||""; const d={}; ["mgNome","mgCusto","mgPreco","mgImp","mgTaxa","mgOutras","mgDesej"].forEach(k=>d[k]=g(k)); ui.mg=d;
+  const custo=parseMoney(d.mgCusto), preco=parseMoney(d.mgPreco);
+  const p0=v=>{ const n=pctNum(v); return isFinite(n)&&n>0?n:0; };
+  const imp=p0(d.mgImp), tx=p0(d.mgTaxa), out=p0(d.mgOutras), varp=imp+tx+out, desej=pctNum(d.mgDesej);
+  const pf=v=>v.toLocaleString("pt-BR",{maximumFractionDigits:2});
+  const linhas=[];
+  if(isFinite(custo)&&custo>0&&isFinite(preco)&&preco>0){
+    const lucroB=preco-custo, mg=lucroB/preco*100, mk=lucroB/custo*100, mult=preco/custo;
+    const custVar=Math.round(preco*varp/100), lucroL=preco-custo-custVar, mgL=lucroL/preco*100;
+    linhas.push(`<div class="viab-kpis">
+      <div class="kpi"><span class="lbl">Margem bruta</span><span class="val ${mg>=0?"pos":"neg"}">${pf(mg)}%</span><span class="sub">sobra ${fmt(lucroB)} por unidade</span></div>
+      <div class="kpi"><span class="lbl">Markup</span><span class="val">${pf(mk)}%</span><span class="sub">multiplicador ${pf(mult)}×</span></div>
+      ${varp>0?`<div class="kpi"><span class="lbl">Margem líquida</span><span class="val ${mgL>=0?"pos":"neg"}">${pf(mgL)}%</span><span class="sub">sobra ${fmt(lucroL)} depois de ${pf(varp)}% sobre a venda</span></div>`:""}
+    </div>
+    <div class="conta-exp">
+      <p><b>Margem bruta</b> = (preço − custo) ÷ preço = (${fmt(preco)} − ${fmt(custo)}) ÷ ${fmt(preco)} = ${fmt(lucroB)} ÷ ${fmt(preco)} = <b>${pf(mg)}%</b></p>
+      <p><b>Markup</b> = (preço − custo) ÷ custo = ${fmt(lucroB)} ÷ ${fmt(custo)} = <b>${pf(mk)}%</b> — ou seja, o preço é o custo × <b>${pf(mult)}</b> (${fmt(preco)} ÷ ${fmt(custo)}).</p>
+      ${varp>0?`<p><b>Margem líquida</b> = (preço − custo − custos sobre a venda) ÷ preço = (${fmt(preco)} − ${fmt(custo)} − ${fmt(custVar)}) ÷ ${fmt(preco)} = <b>${pf(mgL)}%</b><br><span class="note">Custos sobre a venda: ${pf(varp)}% de ${fmt(preco)} = ${fmt(custVar)} (impostos ${pf(imp)}% + cartão ${pf(tx)}% + outras ${pf(out)}%).</span></p>`:""}
+    </div>`);
+  } else linhas.push('<div class="empty">Preencha o custo e o preço de venda para ver a margem e o markup.</div>');
+  if(isFinite(custo)&&custo>0&&isFinite(desej)&&desej>0){
+    const div=1-(desej+varp)/100;
+    if(div<=0) linhas.push(`<div class="conta-exp"><p class="neg"><b>Margem impossível:</b> ${pf(desej)}% de margem + ${pf(varp)}% de custos sobre a venda passam de 100% do preço.</p></div>`);
+    else { const ps=Math.round(custo/div), mkS=(ps-custo)/custo*100;
+      linhas.push(`<div class="conta-exp mg-sug"><p><b>Preço sugerido para ${pf(desej)}% de margem${varp>0?" líquida":""}: <span class="num">${fmt(ps)}</span></b> (markup de ${pf(mkS)}%, multiplicador ${pf(ps/custo)}×)</p>
+        <p>Conta: preço = custo ÷ (1 − margem desejada${varp>0?" − custos sobre a venda":""}) = ${fmt(custo)} ÷ (1 − ${pf(desej/100)}${varp>0?` − ${pf(varp/100)}`:""}) = ${fmt(custo)} ÷ ${pf(div)} = <b>${fmt(ps)}</b></p></div>`); } }
+  box.innerHTML=linhas.join("");
 }
 
 function baixaLote(rec){
@@ -4871,7 +5059,7 @@ function setConn(){
   const t=$("#connTxt"), dot=$("#connDot"); if(!t) return;
   dot.className="dot "+(S.me?"on":"");
   const th=S.me ? `<b>${esc(S.me.name)}</b><br>${esc(PAPEIS[S.claims.papel]||"")}` : ""; if(t.dataset.h!==th){ t.innerHTML=th; t.dataset.h=th; }
-  const mb=$("#meBox"); if(mb){ const h=S.me?`<button class="lnk" data-act="trocar-senha">Trocar senha</button><button class="lnk" data-act="sair">Sair</button><div id="versaoApp" class="versao-app">versão 109 · 17/12/2026</div>`:""; if(mb.dataset.h!==h){ mb.innerHTML=h; mb.dataset.h=h; } }
+  const mb=$("#meBox"); if(mb){ const h=S.me?`<button class="lnk" data-act="trocar-senha">Trocar senha</button><button class="lnk" data-act="sair">Sair</button><div id="versaoApp" class="versao-app">versão 110 · 22/12/2026</div>`:""; if(mb.dataset.h!==h){ mb.innerHTML=h; mb.dataset.h=h; } }
   const tb=$("#tenantBox");
   if(tb){ if(plat()){ const ts=[...S.tenants].sort((a,b)=>tNome(a).localeCompare(tNome(b)));
       const html=S.tid?`<span class="tb-l">Você está no cliente</span><select id="tenSel" aria-label="Trocar de cliente">${ts.map(t=>opt(t.id,tNome(t),S.tid)).join("")}</select><button class="btn sm tb-back" data-act="voltar-rede">← Voltar à área master</button>`:`<span class="tb-l">Área master</span><span class="tb-sub">${esc(PAPEIS[S.claims.papel])}</span>`;
@@ -5910,6 +6098,12 @@ document.addEventListener("click",async e=>{
   if(act==="kb-nova"&&podeFunil()){ lojaForm(null,a.dataset.st); return; }
   if(act==="loja-ganha"&&podeFunil()){ const l=S.lojas.find(x=>x.id===id); if(l) lojaForm(l,"ativa"); return; }
   if(act==="raio-centro"&&isAdm()){ centralizarMapa(); RAIO_MARCANDO=true; const el=$("#mapaLojas"); if(el) el.style.cursor="crosshair"; const i=$("#raioInfo"); if(i) i.textContent="Clique no mapa onde fica o centro do seu raio de operação."; return; }
+  if(act==="viab-salvar"){ const d=viabLe(); const c=viabConta(d); if(!(c.inv>0)||!(c.fat>0)){ toast("Preencha o investimento e o faturamento previsto."); return; }
+    const l=viabLista(); d.em=HOJE; d.nome=d.nome.trim()||`Simulação ${l.length+1}`; const i=l.findIndex(x=>x.nome===d.nome); if(i>=0) l[i]=d; else l.unshift(d);
+    try{ localStorage.setItem(VIAB_KEY(),JSON.stringify(l.slice(0,50))); }catch(e){} ui.viab=d; render(); toast(i>=0?"Simulação atualizada":"Simulação salva"); return; }
+  if(act==="viab-limpar"){ ui.viab={margem:"15"}; render(); return; }
+  if(act==="viab-abrir"){ const x=viabLista()[+a.dataset.v]; if(x){ ui.viab=x; render(); window.scrollTo(0,0); } return; }
+  if(act==="viab-excluir"){ confirmBtn(a,"Confirmar",()=>{ const l=viabLista(); l.splice(+a.dataset.v,1); try{ localStorage.setItem(VIAB_KEY(),JSON.stringify(l)); }catch(e){} render(); toast("Simulação excluída"); }); return; }
   if(act==="raio-salvar"&&isAdm()){ const km=+(($("#raioKm")||{}).value)||5; const atual=(S.cfg&&S.cfg.raioOp)||{}; const c=RAIO_TMP||(atual.lat!=null?atual:null);
     if(!c){ toast("Clique em “Marcar centro no mapa” primeiro."); return; } const raio={lat:c.lat,lng:c.lng,km};
     FB.sb.rpc("salvar_raio_tenant",{p_tid:S.tid,p_raio:raio}).then(({error})=>{ if(error){ toast(msgErro(error)); return; } S.cfg=S.cfg||{}; S.cfg.raioOp=raio; RAIO_TMP=null; atualizarTabelas("config"); render(); toast(`Raio de operação salvo: ${km} km`); diario("Raio de operação definido",`${km} km`,{cat:"alteracao"}); }); return; }
@@ -6102,6 +6296,8 @@ document.addEventListener("click",async e=>{
 let qT;
 document.addEventListener("input",e=>{
   const t=e.target; if($("#modalRoot").contains(t)) return;
+  if(t.closest&&t.closest("#viabF")){ viabCalc(); return; }
+  if(t.closest&&t.closest("#mgF")){ mgCalc(); return; }
   if(t.id==="fcQ"){ clearTimeout(qT); qT=setTimeout(()=>{ ui.c.q=t.value; render(); },220); }
   if(t.id==="flQ"){ clearTimeout(qT); qT=setTimeout(()=>{ ui.l.q=t.value; render(); },220); }
   if(t.id==="ffoQ"){ clearTimeout(qT); qT=setTimeout(()=>{ ui.fo.q=t.value; render(); },220); }
