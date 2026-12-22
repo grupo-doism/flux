@@ -5170,7 +5170,7 @@ function setConn(){
   const t=$("#connTxt"), dot=$("#connDot"); if(!t) return;
   dot.className="dot "+(S.me?"on":"");
   const th=S.me ? `<b>${esc(S.me.name)}</b><br>${esc(PAPEIS[S.claims.papel]||"")}` : ""; if(t.dataset.h!==th){ t.innerHTML=th; t.dataset.h=th; }
-  const mb=$("#meBox"); if(mb){ const h=S.me?`<button class="lnk" data-act="trocar-senha">Trocar senha</button><button class="lnk" data-act="sair">Sair</button><div id="versaoApp" class="versao-app">versão 114 · 22/12/2026</div>`:""; if(mb.dataset.h!==h){ mb.innerHTML=h; mb.dataset.h=h; } }
+  const mb=$("#meBox"); if(mb){ const h=S.me?`<button class="lnk" data-act="trocar-senha">Trocar senha</button><button class="lnk" data-act="sair">Sair</button><div id="versaoApp" class="versao-app">versão 115 · 22/12/2026</div>`:""; if(mb.dataset.h!==h){ mb.innerHTML=h; mb.dataset.h=h; } }
   const tb=$("#tenantBox");
   if(tb){ if(plat()){ const ts=[...S.tenants].sort((a,b)=>tNome(a).localeCompare(tNome(b)));
       const html=S.tid?`<span class="tb-l">Você está no cliente</span><select id="tenSel" aria-label="Trocar de cliente">${ts.map(t=>opt(t.id,tNome(t),S.tid)).join("")}</select><button class="btn sm tb-back" data-act="voltar-rede">← Voltar à área master</button>`:`<span class="tb-l">Área master</span><span class="tb-sub">${esc(PAPEIS[S.claims.papel])}</span>`;
@@ -5209,7 +5209,9 @@ function telaLogin(msg){
     b.disabled=true; b.textContent="Entrando…";
     try{ const email=await resolverEmail(user);
       if(_demo&&!/@demo\.fluxxu\.com\.br$/i.test(String(email||""))){ err.textContent="Este login não é de demonstração. Use um acesso criado no admin, em Clientes → Acessos (linha da conta demo)."; b.disabled=false; b.textContent="Entrar"; return; }
-      const {error}=await FB.sb.auth.signInWithPassword({email,password:pass}); if(error) throw error; }
+      const {error}=await FB.sb.auth.signInWithPassword({email,password:pass}); if(error) throw error;
+      // demonstração: começa sempre do padrão (caso alguém tenha fechado sem clicar em Sair)
+      if(/@demo\.fluxxu\.com\.br$/i.test(String(email||""))){ b.textContent="Preparando a demonstração…"; FB.sb.rpc("demo_restaurar").then(()=>atualizarTabelas("lancamentos","lojas","fornecedores","recorrencias","agenda","equipamentos","manutencoes","config","diario","tenants","chamados","envios","chat_msgs")).catch(()=>{}); } }
     catch(ex){ err.textContent=errAuth(ex); b.disabled=false; b.textContent="Entrar"; } });
   if(_demo){ const q=$("#lgEsq"); if(q) q.hidden=true; }
   $("#lgEsq").onclick=()=>telaEsqueci($("#lgUser").value);
@@ -6154,6 +6156,8 @@ document.addEventListener("click",async e=>{
   const ESCRITA=["new-lanc","baixar","estornar","new-forn","new-ag","toggle-ag","new-loja","edit-cat","cfg-default","rm-ex","rec-enc"];
   if(S.role==="ro"&&ESCRITA.includes(act)){ toast(masterRede()?"Somente leitura — solicite autorização ao cliente em Chamados.":"Somente leitura."); return; }
   if(act==="sair"){ a.disabled=true; a.textContent="Saindo…";
+    // demonstração: ao sair, tudo volta ao padrão para a próxima apresentação
+    if(S.tenant&&S.tenant.demo&&!plat()){ a.textContent="Restaurando a demonstração…"; try{ await Promise.race([FB.sb.rpc("demo_restaurar"),new Promise(r=>setTimeout(r,20000))]); }catch(e){} }
     // o registro no Histórico não pode impedir a saída (ex.: usuário só de leitura)
     try{ if(S.tid&&!plat()) await Promise.race([Promise.resolve(diario("Logout",`${S.me.name} saiu do sistema`,{cat:"acesso"})).catch(()=>{}),new Promise(r=>setTimeout(r,1500))]); }catch(e){}
     try{ const {error}=await FB.sb.auth.signOut(); if(error) throw error; }catch(e){ try{ await FB.sb.auth.signOut({scope:"local"}); }catch(x){} }
