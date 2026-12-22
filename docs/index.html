@@ -4142,8 +4142,8 @@ function lojaForm(x,statusPreset){
   const F=(k,l,t)=>`<div class="field"><label for="lj_${k}">${l}</label><input type="${t||"text"}" id="lj_${k}" value="${esc(x[k]||"")}"></div>`;
   openModal(`<h2>${isNew?(st0==="base"?"Nova matriz / CD":"Nova loja"):esc(lojaNome(x))}</h2>
     <div class="cod-line">Código <b class="num">${esc(isNew?proxCodigo(S.lojas,"L",3):(x.codigo||"—"))}</b> · <span id="ljTipo">${st0==="base"?"base (matriz ou CD) — só para o mapa":lojaOper({status:st0})?"centro de custo":"funil de expansão"}</span></div>
-    ${statusPreset==="ativa"&&!isNew&&!lojaOper(x)?`<div class="banner lib-banner" style="margin:6px 0 0">Loja passando para <b>Ativa</b>: complete os dados que faltam — ${tipoNeg()==="mercado"?"CNPJ, ":""}${esc(voc().resp.toLowerCase())}, telefone, e-mail e data de inauguração — e preencha as taxas da maquininha, royalties, cashback, mensalidade e energia abaixo.</div>`:""}
-    ${statusPreset==="prospeccao"&&!isNew&&lojaStatus(x)!=="prospeccao"?`<div class="banner lib-banner" style="margin:6px 0 0">Passando para <b>Em prospecção</b>: preencha o <b>endereço</b>, ${esc(voc().resp.toLowerCase())}, telefone, nº de unidades e o cashback previsto.${x.viab?" Os dados da viabilidade já estão aqui.":""}</div>`:""}
+    ${statusPreset==="ativa"&&!isNew&&!lojaOper(x)?`<div class="banner lib-banner" style="margin:6px 0 0"><span>Loja passando para <b>Ativa</b>: complete os dados que faltam — ${tipoNeg()==="mercado"?"CNPJ, ":""}${esc(voc().resp.toLowerCase())}, telefone, e-mail e data de inauguração — e preencha as taxas da maquininha, royalties, cashback, mensalidade e energia abaixo.</span></div>`:""}
+    ${statusPreset==="prospeccao"&&!isNew&&lojaStatus(x)!=="prospeccao"?`<div class="banner lib-banner" style="margin:6px 0 0"><span>Passando para <b>Em prospecção</b>: preencha o <b>endereço</b>, ${esc(voc().resp.toLowerCase())}, telefone, nº de unidades e o cashback previsto.${x.viab?" Os dados da viabilidade já estão aqui.":""}</span></div>`:""}
     <form id="fLj" novalidate class="fcol">
       <div class="row">${F("condominio",voc().nomeLbl)}${F("cnpj",voc().docLbl)}</div>
       <div class="row">${F("sindico",voc().resp)}${F("inauguracao","Data de inauguração","date")}</div>
@@ -4171,12 +4171,13 @@ function lojaForm(x,statusPreset){
       </div>
       ${usos?`<p class="note" style="margin:0">Usada em ${usos} lançamento(s)/compromisso(s) — por isso não pode ser excluída.</p>`:""}
       <div class="err" id="ljErr" role="alert"></div>
-      <div class="foot"><div>${!isNew&&!usos&&podeDel()?`<button type="button" class="btn danger" id="ljDel">Excluir</button>`:""}</div>
+      <div class="foot"><div>${!isNew&&!usos&&podeDel()?`<button type="button" class="btn danger" id="ljDel">Excluir</button>`:""}${!isNew&&lojaOper(x)&&podeTransfLoja()?`<button type="button" class="btn" id="ljTransf" title="Passa a loja, com lançamentos, recorrências, agenda e equipamentos, para outra empresa cliente do Fluxxu">⇄ Transferir para outro CNPJ</button>`:""}</div>
         <div><button type="button" class="btn" data-close>Cancelar</button><button type="submit" class="btn pri">${isNew?"Cadastrar loja":"Salvar alterações"}</button></div></div>
     </form>`,false,()=>{
       bindAutoLoja(); bindTaxasLoja(isNew?null:x); bindCep();
       $("#ljStSeg").addEventListener("click",ev=>{ const b=ev.target.closest("[data-st]"); if(!b) return; const v=b.dataset.st; $("#lj_status").value=v;
         $("#ljStSeg").querySelectorAll("[data-st]").forEach(y=>y.setAttribute("aria-pressed",y.dataset.st===v)); $("#ljOper").hidden=!lojaOper({status:v}); $("#ljTipo").textContent=v==="base"?"base (matriz ou CD) — só para o mapa":lojaOper({status:v})?"centro de custo":"funil de expansão"; const o=$(".opo-row"); if(o) o.hidden=v==="base"; });
+      const btf=$("#ljTransf"); if(btf) btf.addEventListener("click",()=>transferirLojaModal(x));
       const bd=$("#ljDel"); if(bd) bd.addEventListener("click",()=>confirmBtn(bd,"Confirmar exclusão",async()=>{ try{ await del("lojas",x.id); if(ui.cc===x.id){ ui.cc=""; saveUi(); } closeModal(); toast("Loja excluída"); }catch(e){} }));
       $("#fLj").addEventListener("submit",async e=>{ e.preventDefault();
         const d={}; ["condominio","cnpj","sindico","inauguracao","telefone","email","obs"].forEach(k=>d[k]=$("#lj_"+k).value.trim());
@@ -4215,6 +4216,46 @@ function lojaForm(x,statusPreset){
     },(!isAdm()&&obsTenant()&&(isNew||lojaFunil(x)))?"all":undefined);
 }
 
+/* ---------- Transferir loja para outro CNPJ (irreversível; só o destino devolve) ---------- */
+const podeTransfLoja = () => (S.claims&&S.claims.papel==="master")||masterRede();
+function transferirLojaModal(x){
+  const nome=lojaNome(x); const nL=S.lanc.filter(l=>l.centro===x.id).length, nR=(S.rec||[]).filter(r=>r.centro===x.id).length, nA=(S.ag||[]).filter(a=>a.lojaId===x.id).length, nE=(S.equip||[]).filter(e=>e.lojaId===x.id).length;
+  let passo=1, destino=null, doc="";
+  const corpo=()=>{
+    if(passo===1) return `<p style="margin:0">A loja <b>${esc(nome)}</b> vai para outra empresa cliente do Fluxxu, com tudo o que é dela:</p>
+      <ul style="margin:4px 0 0;padding-left:20px"><li><b>${nL}</b> lançamento(s), com anexos</li><li><b>${nR}</b> recorrência(s)</li><li><b>${nA}</b> compromisso(s) da agenda</li><li><b>${nE}</b> equipamento(s) e as manutenções</li><li>os fornecedores e categorias próprias usados por esses lançamentos (copiados para o destino)</li></ul>
+      <div class="field"><label for="tfDoc">CNPJ (ou CPF) de login da empresa de destino</label><input type="text" id="tfDoc" inputmode="numeric" value="${esc(doc)}" placeholder="00.000.000/0000-00" autocomplete="off"></div>
+      <div class="note" id="tfNome"></div>`;
+    if(passo===2) return `<div class="banner" style="margin:0;background:#FDECEC;border:1px solid #F3B4B4;color:#8A1C1C"><span><b>⚠ Transferência irreversível.</b> Depois de transferida, a loja e todas as informações dela saem desta empresa e passam a ser de <b>${esc(destino)}</b>. Você deixa de ver os lançamentos, o DRE e o histórico financeiro dessa loja. Só ${esc(destino)} pode transferir a loja de volta.</span></div>
+      <p style="margin:0"><b>Confirmação 1 de 3:</b> você quer mesmo transferir <b>${esc(nome)}</b> para <b>${esc(destino)}</b>?</p>`;
+    if(passo===3) return `<div class="banner" style="margin:0;background:#FDECEC;border:1px solid #F3B4B4;color:#8A1C1C"><span><b>⚠ Não dá para desfazer.</b> Nem a equipe Fluxxu consegue voltar a loja para esta empresa — só ${esc(destino)}, transferindo de volta.</span></div>
+      <p style="margin:0"><b>Confirmação 2 de 3:</b> tem certeza? ${nL} lançamento(s) e ${nR} recorrência(s) vão sair desta empresa.</p>`;
+    return `<div class="banner" style="margin:0;background:#FDECEC;border:1px solid #F3B4B4;color:#8A1C1C"><span><b>⚠ Última confirmação (3 de 3).</b> A transferência é feita na hora e é irreversível.</span></div>
+      <div class="field"><label for="tfConf">Para confirmar, digite <b>TRANSFERIR</b></label><input type="text" id="tfConf" autocomplete="off" placeholder="TRANSFERIR"></div>`; };
+  const rodape=()=>passo===1?`<button type="button" class="btn" data-close>Cancelar</button><button type="button" class="btn pri" id="tfOk">Continuar</button>`
+    :passo<4?`<button type="button" class="btn" data-close>Cancelar</button><button type="button" class="btn danger" id="tfOk">${passo===2?"Sim, quero transferir":"Sim, tenho certeza"}</button>`
+    :`<button type="button" class="btn" data-close>Cancelar</button><button type="button" class="btn danger" id="tfOk">Transferir definitivamente</button>`;
+  openModal(`<h2>Transferir loja para outro CNPJ</h2><div id="tfCorpo" class="fcol">${corpo()}</div><div class="err" id="tfErr" role="alert"></div><div class="foot"><div></div><div id="tfFoot">${rodape()}</div></div>`,false,m=>{
+    const desenha=()=>{ $("#tfCorpo").innerHTML=corpo(); $("#tfFoot").innerHTML=rodape(); $("#tfErr").textContent=""; liga(); };
+    const busca=async()=>{ const el=$("#tfDoc"); if(!el) return; doc=el.value; const d=digitos(doc); const info=$("#tfNome"); destino=null;
+      if(![11,14].includes(d.length)){ info.textContent=""; return; } info.textContent="Procurando a empresa…";
+      try{ const {data,error}=await FB.sb.rpc("loja_destino_nome",{p_doc:d}); if(error) throw error;
+        if(data){ destino=data; info.innerHTML=`Empresa de destino: <b class="pos">${esc(data)}</b>`; } else info.innerHTML='<span class="neg">Nenhuma outra empresa cliente do Fluxxu entra com este CNPJ.</span>'; }
+      catch(e){ info.textContent="Não foi possível consultar agora: "+msgErro(e); } };
+    const liga=()=>{ const el=$("#tfDoc"); if(el){ el.addEventListener("input",()=>{ if([11,14].includes(digitos(el.value).length)) busca(); }); el.addEventListener("blur",()=>{ el.value=fmtDoc(el.value); }); if(digitos(el.value).length) busca(); el.focus(); }
+      const c=$("#tfConf"); if(c) c.focus();
+      $("#tfOk").addEventListener("click",async ev=>{ const err=$("#tfErr"); err.textContent="";
+        if(passo===1){ if(!destino){ await busca(); if(!destino){ err.textContent="Informe o CNPJ de uma empresa cliente do Fluxxu."; return; } } passo=2; desenha(); return; }
+        if(passo<4){ passo++; desenha(); return; }
+        if(($("#tfConf").value||"").trim().toUpperCase()!=="TRANSFERIR"){ err.textContent="Digite TRANSFERIR para confirmar."; $("#tfConf").focus(); return; }
+        const b=ev.currentTarget; b.disabled=true; b.textContent="Transferindo…";
+        try{ const {data,error}=await FB.sb.rpc("loja_transferir",{p_loja:x.id,p_doc:digitos(doc),p_confirma:"TRANSFERIR"}); if(error) throw error;
+          if(ui.cc===x.id){ ui.cc=""; saveUi(); }
+          closeModal(); atualizarTabelas("lojas","lancamentos","recorrencias","agenda","equipamentos","manutencoes","fornecedores","diario","usuarios","config");
+          toast(`${nome} transferida para ${data.destino} — ${data.lancamentos} lançamento(s) foram junto`); }
+        catch(e){ b.disabled=false; b.textContent="Transferir definitivamente"; err.textContent="Não foi possível transferir: "+msgErro(e); } }); };
+    liga(); });
+}
 /* ---------- taxas de venda por loja (com histórico por mês) ---------- */
 const histLojaRaw = lj => (lj&&lj.taxasHist&&typeof lj.taxasHist==="object"&&Object.keys(lj.taxasHist).length)?lj.taxasHist:null;
 let _hlK=null,_hlV={};
@@ -5129,7 +5170,7 @@ function setConn(){
   const t=$("#connTxt"), dot=$("#connDot"); if(!t) return;
   dot.className="dot "+(S.me?"on":"");
   const th=S.me ? `<b>${esc(S.me.name)}</b><br>${esc(PAPEIS[S.claims.papel]||"")}` : ""; if(t.dataset.h!==th){ t.innerHTML=th; t.dataset.h=th; }
-  const mb=$("#meBox"); if(mb){ const h=S.me?`<button class="lnk" data-act="trocar-senha">Trocar senha</button><button class="lnk" data-act="sair">Sair</button><div id="versaoApp" class="versao-app">versão 113 · 22/12/2026</div>`:""; if(mb.dataset.h!==h){ mb.innerHTML=h; mb.dataset.h=h; } }
+  const mb=$("#meBox"); if(mb){ const h=S.me?`<button class="lnk" data-act="trocar-senha">Trocar senha</button><button class="lnk" data-act="sair">Sair</button><div id="versaoApp" class="versao-app">versão 114 · 22/12/2026</div>`:""; if(mb.dataset.h!==h){ mb.innerHTML=h; mb.dataset.h=h; } }
   const tb=$("#tenantBox");
   if(tb){ if(plat()){ const ts=[...S.tenants].sort((a,b)=>tNome(a).localeCompare(tNome(b)));
       const html=S.tid?`<span class="tb-l">Você está no cliente</span><select id="tenSel" aria-label="Trocar de cliente">${ts.map(t=>opt(t.id,tNome(t),S.tid)).join("")}</select><button class="btn sm tb-back" data-act="voltar-rede">← Voltar à área master</button>`:`<span class="tb-l">Área master</span><span class="tb-sub">${esc(PAPEIS[S.claims.papel])}</span>`;
