@@ -967,6 +967,8 @@ function agendarCodigos(){ clearTimeout(codT); codT=setTimeout(async()=>{
 const ICONS = {
   margem:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/>',
   crm:'<rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="10" rx="1.5"/><rect x="17" y="4" width="4" height="13" rx="1.5"/>',
+  cobrancasrede:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
+  minhascob:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
   assinaturas:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>',
   conciliacao:'<path d="M4 7h11M4 7l3-3M4 7l3 3M20 17H9M20 17l-3-3M20 17l-3 3"/>',
   desempenho:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
@@ -999,10 +1001,10 @@ const ICONS = {
 };
 const VIEWS_T = [
   ["painel","Dashboard"],["receber","Contas a receber"],["pagar","Contas a pagar"],["fluxo","Fluxo de caixa"],["dre","DRE financeiro"],["margem","Margem x Markup"],["desempenho","Desempenho"],["conciliacao","Conciliação bancária"],
-  ["sep"],["lancamentos","Lançamentos"],["fornecedores","Fornecedores"],["agenda","Agenda"],["lojas","Lojas"],["sep"],["chat","Bate-papo"],["chamados","Chamados"],["historico","Histórico"],["usuarios","Usuários"],["config","Configurações"]
+  ["sep"],["lancamentos","Lançamentos"],["fornecedores","Fornecedores"],["agenda","Agenda"],["lojas","Lojas"],["sep"],["chat","Bate-papo"],["chamados","Chamados"],["historico","Histórico"],["usuarios","Usuários"],["minhascob","Minhas cobranças"],["config","Configurações"]
 ];
-function viewsOk(){ if(plat()&&!S.tid){ return masterRede()?[["painelrede","Painel da rede"],["chamadosrede","Chamados"],["rede","Clientes"],["crm","CRM"],["assinaturas","Assinaturas"],["planorede","Plano de contas da rede"],["sep"],["equiperede","Equipe da rede"],["diariorede","Histórico da rede"],["meucad","Meu cadastro"]]:(ehBpo()?[["rede","Meus clientes"],["sep"],["meucad","Meu cadastro"]]:[["rede","Clientes"],["chamadosrede","Chamados"],["sep"],["meucad","Meu cadastro"]]); }
-  const v=[]; if(S.tid) VIEWS_T.map(x=>x[0]==="lojas"?[x[0],voc().uns]:x).forEach(x=>{ if(x[0]==="chamados"&&!(gestorFranq()||obsTenant()||(plat()&&!ehBpo()))) return; if(x[0]==="historico"&&!(gestorFranq()||plat()||obsTenant())) return; if(x[0]==="chat"&&plat()&&!bpoTenant()) return; if(x[0]==="usuarios"&&!(gestorFranq()||plat())) return; if(x[0]==="envios") return; if((x[0]==="conciliacao"||x[0]==="cmv")&&minhasLojas()) return; if(x[0]==="cmv"&&lojasCmv().length<2) return; if(VIEW_MOD[x[0]]&&nivel(VIEW_MOD[x[0]])<1) return; if(x[0]==="sep"&&(!v.length||v[v.length-1][0]==="sep")) return; v.push(x); }); while(v.length&&v[v.length-1][0]==="sep") v.pop(); return v; }
+function viewsOk(){ if(plat()&&!S.tid){ return masterRede()?[["painelrede","Painel da rede"],["chamadosrede","Chamados"],["rede","Clientes"],["crm","CRM"],["assinaturas","Assinaturas"],["cobrancasrede","Cobranças"],["planorede","Plano de contas da rede"],["sep"],["equiperede","Equipe da rede"],["diariorede","Histórico da rede"],["meucad","Meu cadastro"]]:(ehBpo()?[["rede","Meus clientes"],["sep"],["meucad","Meu cadastro"]]:[["rede","Clientes"],["chamadosrede","Chamados"],["sep"],["meucad","Meu cadastro"]]); }
+  const v=[]; if(S.tid) VIEWS_T.map(x=>x[0]==="lojas"?[x[0],voc().uns]:x).forEach(x=>{ if(x[0]==="chamados"&&!(gestorFranq()||obsTenant()||(plat()&&!ehBpo()))) return; if(x[0]==="historico"&&!(gestorFranq()||plat()||obsTenant())) return; if(x[0]==="chat"&&plat()&&!bpoTenant()) return; if(x[0]==="usuarios"&&!(gestorFranq()||plat())) return; if(x[0]==="envios") return; if(x[0]==="minhascob"&&!(masterFranq()&&!plat()&&!(S.tenant&&S.tenant.demo))) return; if((x[0]==="conciliacao"||x[0]==="cmv")&&minhasLojas()) return; if(x[0]==="cmv"&&lojasCmv().length<2) return; if(VIEW_MOD[x[0]]&&nivel(VIEW_MOD[x[0]])<1) return; if(x[0]==="sep"&&(!v.length||v[v.length-1][0]==="sep")) return; v.push(x); }); while(v.length&&v[v.length-1][0]==="sep") v.pop(); return v; }
 function renderNav(){
   const VIEWS=viewsOk(); const ladoT=plat()?"rede":"franq";
   const pend=S.cham.filter(c=>(c.status==="aberto"&&souAtCh(c))||chNaoLido(c)||(souDonoCh(c)&&c.acesso&&c.acesso.status==="pedido"&&c.status==="atendimento")).length;
@@ -1149,7 +1151,7 @@ function bannerCobranca(){
 function bannerAssinatura(){
   if(!S.tid||plat()||!masterFranq()) return "";
   return (S.assT||[]).filter(c=>c.status==="emitida").map(c=>{ const at=c.venc<HOJE?Math.round((Date.parse(HOJE)-Date.parse(c.venc))/864e5):0; const blq=addDays(c.venc,60);
-    return `<div class="banner cob-banner ${at>30?"ass-atraso":""}"><span>🧾 <b>Mensalidade Fluxxu</b> · ${c.competencia?c.competencia.split("-").reverse().join("/"):""} · ${c.lojas} ${voc().un.toLowerCase()}(s) · <b>${fmt(c.valor)}</b> · ${at?`<b class="neg">em atraso há ${at} dia(s)</b> — o acesso é bloqueado em ${dBR(blq)} se não for pago`:`vence em <b>${dBR(c.venc)}</b>`}</span>
+    return `<div class="banner cob-banner ${at>30?"ass-atraso":""}"><span>🧾 <b>${c.tipo==="loja"?"Cobrança Fluxxu · loja nova":"Mensalidade Fluxxu"}</b> · ${c.tipo==="loja"?esc(c.lojaNome||""):`${c.competencia?c.competencia.split("-").reverse().join("/"):""} · ${c.lojas} ${voc().un.toLowerCase()}(s)`} · <b>${fmt(c.valor)}</b> · ${at?`<b class="neg">em atraso há ${at} dia(s)</b> — o acesso é bloqueado em ${dBR(blq)} se não for pago`:`vence em <b>${dBR(c.venc)}</b>`}</span>
       <span class="cob-b-acoes"><button class="btn sm" data-act="ass-baixar" data-id="${c.id}">Baixar cobrança</button><button class="btn sm pri" data-act="ass-ver-conta" data-id="${c.id}">Ver em Contas a pagar</button></span></div>`; }).join(""); }
 function bannersBase(){
   let b=bannerAcesso()+bannerCobranca()+bannerAssinatura();
@@ -2295,15 +2297,16 @@ async function docCobranca(c,tipo){
   const bloco=(tit,linhas)=>{ doc.setFont("helvetica","bold"); doc.setFontSize(9); doc.setTextColor(0,140,75); doc.text(T(tit),M,y); y+=5; doc.setTextColor(30,30,30); doc.setFont("helvetica","normal"); doc.setFontSize(10); linhas.filter(Boolean).forEach(l=>{ doc.text(T(l),M,y); y+=5.2; }); y+=4; };
   bloco(recibo?"RECEBEDOR":"EMITENTE",[em.empresa||em.razao||"Fluxxu · Controle Financeiro — equipe Fluxxu",em.login?`CPF/CNPJ: ${fmtDoc(em.login)}`:"",em.email||""]);
   bloco(recibo?"PAGADOR":"DESTINATÁRIO",[c.franqueado||"",c.cnpj?`CNPJ: ${fmtDoc(c.cnpj)}`:""]);
-  bloco("REFERENTE A",[(c.assin?`Assinatura do sistema Fluxxu · plano ${c.nome||(c.plano==="anual"?"Anual":"Mensal")} · ${c.lojas} unidade(s) ativa(s)${c.conta?` · ${c.conta}`:""}`:`Serviço de BPO financeiro prestado por ${c.bpoNome||""}`),`Mês de referência: ${ref}`]);
+  bloco("REFERENTE A",[(c.assin&&c.tipo==="loja"?`Assinatura do sistema Fluxxu · loja nova ${c.lojaNome||""} · 30 dias (${dBR(c.periodoDe)} a ${dBR(c.periodoAte)}) · ${c.conta||""}`:c.assin?`Assinatura do sistema Fluxxu · plano ${c.nome||(c.plano==="anual"?"Anual":"Mensal")} · ${c.lojas} unidade(s) ativa(s)${c.conta?` · ${c.conta}`:""}`:`Serviço de BPO financeiro prestado por ${c.bpoNome||""}`),`Mês de referência: ${ref}`]);
   doc.setFillColor(242,251,246); doc.setDrawColor(189,239,211); doc.roundedRect(M,y,W-2*M,recibo?30:34,2,2,"FD"); y+=9;
   doc.setFont("helvetica","bold"); doc.setFontSize(18); doc.setTextColor(11,90,51); doc.text(T(brl(c.valor)),M+6,y); doc.setFontSize(9.5); doc.setFont("helvetica","normal"); doc.setTextColor(60,60,60);
   doc.text(T(`(${valorExtenso(c.valor)})`),M+6,y+7);
   doc.setFont("helvetica","bold"); doc.setTextColor(30,30,30); doc.text(T(recibo?`Pago em ${dBR(c.pagaEm)}`:`Vencimento: ${dBR(c.venc)}`),M+6,y+15); y+=(recibo?30:34)+6;
   doc.setFont("helvetica","normal"); doc.setFontSize(10); doc.setTextColor(30,30,30);
   const texto=recibo?`Recebemos de ${c.franqueado||""}${c.cnpj?", CNPJ "+fmtDoc(c.cnpj):""}, a importância de ${brl(c.valor)} (${valorExtenso(c.valor)}), ${c.assin?`referente à assinatura do sistema Fluxxu (${ref}),`:`referente ao serviço de BPO financeiro do mês ${ref}, prestado por ${c.bpoNome||""},`} dando plena quitação deste valor.`
-    :(c.assin?`Cobrança da assinatura do sistema Fluxxu, plano ${c.nome||(c.plano==="anual"?"Anual":"Mensal")}, referente a ${ref}${(+c.meses||1)>1?` a ${mlabel(addMonths(c.competencia,(+c.meses)-1))} (${c.meses} meses)`:""}: ${c.lojas} unidade(s) ativa(s)${c.conta?` — ${c.conta}`:""}.`:`Cobrança do serviço de BPO financeiro do mês ${ref}, conforme contrato firmado entre ${c.franqueado||"o cliente"} e ${c.bpoNome||"o BPO"}. A equipe Fluxxu recebe este valor e o repassa ao prestador do serviço.`);
+    :(c.assin&&c.tipo==="loja"?`Cobrança da assinatura do sistema Fluxxu: 30 dias da loja nova ${c.lojaNome||""} (${dBR(c.periodoDe)} a ${dBR(c.periodoAte)}), no plano ${c.nome||""}. A partir da próxima mensalidade, a loja entra na cobrança do plano.`:c.assin?`Cobrança da assinatura do sistema Fluxxu, plano ${c.nome||(c.plano==="anual"?"Anual":"Mensal")}, referente a ${ref}${(+c.meses||1)>1?` a ${mlabel(addMonths(c.competencia,(+c.meses)-1))} (${c.meses} meses)`:""}: ${c.lojas} unidade(s) ativa(s)${c.conta?` — ${c.conta}`:""}.`:`Cobrança do serviço de BPO financeiro do mês ${ref}, conforme contrato firmado entre ${c.franqueado||"o cliente"} e ${c.bpoNome||"o BPO"}. A equipe Fluxxu recebe este valor e o repassa ao prestador do serviço.`);
   doc.splitTextToSize(T(texto),W-2*M).forEach(l=>{ doc.text(l,M,y); y+=5.4; });
+  if(c.boleto&&c.boleto.linha&&!recibo){ y+=3; doc.setFont("helvetica","bold"); doc.setFontSize(9.5); doc.text(T("Linha digitável do boleto:"),M,y); y+=5; doc.setFont("courier","normal"); doc.setFontSize(10); doc.text(T(c.boleto.linha),M,y); y+=6; doc.setFont("helvetica","normal"); }
   if(c.obs){ y+=3; doc.setFontSize(9); doc.setTextColor(90,90,90); doc.text(T("Observação: "+c.obs),M,y); y+=6; }
   if(recibo){ y+=22; doc.setDrawColor(120,120,120); doc.line(W/2-45,y,W/2+45,y); doc.setFontSize(9); doc.setTextColor(60,60,60); doc.text(T(em.nome||"Equipe Fluxxu"),W/2,y+5,{align:"center"}); doc.text(T(`${dBR(c.pagaEm)}`),W/2,y+10,{align:"center"}); }
   doc.setFontSize(7.5); doc.setTextColor(140,140,140); doc.text(T("Fluxxu · Controle Financeiro · documento gerado pelo sistema"),M,287);
@@ -2876,18 +2879,92 @@ function crmBindDnD(){ if(crmDnD) return; crmDnD=true;
     l.etapa=et; render(); await crmSalvar(id,{etapa:et},`Movido para ${CRM_ETAPAS.find(x=>x[0]===et)[1]}`); });
   document.addEventListener("input",e=>{ if(e.target&&e.target.id==="crmQ"){ ui.crmQ=e.target.value; const pos=e.target.selectionStart; render(); const i=$("#crmQ"); if(i){ i.focus(); try{ i.setSelectionRange(pos,pos); }catch(_){} } } });
 }
+/* ---------- Cobranças (lista para emitir boletos) e Minhas cobranças ---------- */
+const cobTipoTxt = c => c.tipo==="loja"?`Loja nova · ${c.lojaNome||""}`:`Mensalidade ${c.nome||""}`;
+const cobRefTxt = c => c.tipo==="loja"?`30 dias: ${dBR(c.periodoDe)} a ${dBR(c.periodoAte)}`:`${mlabel(c.competencia)}${(+c.meses||1)>1?` a ${mlabel(addMonths(c.competencia,(+c.meses)-1))}`:""}`;
+const cobSitu = c => c.status==="paga"?["Paga","st-pago"]:c.status==="cancelada"?["Cancelada","st-cancel"]:c.venc<HOJE?["Vencida","st-vencido"]:c.venc===HOJE?["Vence hoje","st-vence"]:["Em aberto","st-aberto"];
+function cobCopiarTxt(v,msg){ (navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(()=>toast(msg),()=>{ const t=document.createElement("textarea"); t.value=v; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); toast(msg); }); }
+function cobFiltradas(){
+  const f=ui.cobF||"semboleto", tp=ui.cobT||"todas", q=(ui.cobQ||"").trim().toLowerCase(), mes=ui.cobMes||"";
+  return (S.assRede||[]).filter(c=>{
+    if(tp!=="todas"&&(tp==="loja")!==(c.tipo==="loja")) return false;
+    if(mes&&String(c.venc||"").slice(0,7)!==mes) return false;
+    if(q&&!`${c.franqueado||""} ${c.cnpj||""} ${c.lojaNome||""} ${c.numero||""}`.toLowerCase().includes(q)) return false;
+    if(f==="semboleto") return c.status==="emitida"&&!c.boleto;
+    if(f==="aberto") return c.status==="emitida";
+    if(f==="vencidas") return c.status==="emitida"&&c.venc<HOJE;
+    if(f==="pagas") return c.status==="paga";
+    if(f==="canceladas") return c.status==="cancelada";
+    return true; }).sort((a,b)=>String(a.venc||"").localeCompare(String(b.venc||""))||(+a.numero||0)-(+b.numero||0));
+}
+function vCobrancasRede(){
+  const all=S.assRede||[]; const ab=all.filter(c=>c.status==="emitida"); const L=cobFiltradas(); const f=ui.cobF||"semboleto", tp=ui.cobT||"todas";
+  const tnt=id=>(S.tenants||[]).find(t=>t.id===id)||{};
+  return header("Cobranças","Todas as cobranças emitidas para os clientes: mensalidades do plano e as cobranças de 30 dias que saem sozinhas quando um cliente ativa uma loja nova. Use a lista para emitir os boletos no banco e registrar a linha digitável ou o link — o cliente vê em Minhas cobranças.",`<button class="btn" data-act="cob-exportar">⇩ Exportar planilha</button><button class="btn" data-nav="assinaturas">Assinaturas</button>`)
+   + `<div class="stats-row" style="margin-bottom:14px"><div><small>Em aberto</small><b>${fmt(ab.reduce((a,c)=>a+(+c.valor||0),0))}</b></div><div><small>Sem boleto</small><b class="${ab.some(c=>!c.boleto)?"neg":""}">${ab.filter(c=>!c.boleto).length}</b></div><div><small>Vencidas</small><b>${ab.filter(c=>c.venc<HOJE).length}</b></div><div><small>Lojas novas (abertas)</small><b>${ab.filter(c=>c.tipo==="loja").length}</b></div><div><small>Pagas no mês</small><b class="pos">${fmt(all.filter(c=>c.status==="paga"&&String(c.pagaEm||"").slice(0,7)===mkey(HOJE)).reduce((a,c)=>a+(+c.valor||0),0))}</b></div></div>`
+   + `<div class="toolbar"><div class="seg">${[["semboleto","Sem boleto"],["aberto","Em aberto"],["vencidas","Vencidas"],["pagas","Pagas"],["canceladas","Canceladas"],["todas","Todas"]].map(([k,t])=>`<button data-act="cob-f" data-v="${k}" aria-pressed="${f===k}">${t}</button>`).join("")}</div>
+      <div class="seg">${[["todas","Todos os tipos"],["mensalidade","Mensalidades"],["loja","Lojas novas"]].map(([k,t])=>`<button data-act="cob-t" data-v="${k}" aria-pressed="${tp===k}">${t}</button>`).join("")}</div>
+      <label class="note" style="display:flex;gap:8px;align-items:center">Vencimento <input type="month" id="cobMes" value="${esc(ui.cobMes||"")}" style="font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:6px"></label>
+      <input type="search" id="cobQ" placeholder="Buscar cliente, CNPJ, loja ou nº" value="${esc(ui.cobQ||"")}" style="font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:8px;min-width:220px"></div>`
+   + `<div class="panel"><div class="tbl-wrap"><table><thead><tr><th>Nº</th><th>Cliente</th><th>Cobrança</th><th class="r">Valor</th><th>Vencimento</th><th>Boleto</th><th>Situação</th><th></th></tr></thead><tbody>
+     ${L.length?L.map(c=>{ const [st,cl]=cobSitu(c); const t=tnt(c.tid); const email=(t.matriz&&t.matriz.email)||t.email||"";
+       return `<tr><td class="num">${c.numero||""}</td>
+       <td><b>${esc(c.franqueado||tNome(t))}</b><div class="meta">${c.cnpj?`CNPJ ${esc(fmtDoc(c.cnpj))} <button class="icon-btn" data-act="cob-copiar" data-v="${esc(digitos(c.cnpj))}" data-m="CNPJ copiado" title="Copiar CNPJ">📋</button>`:""}${email?` · ${esc(email)}`:""}</div></td>
+       <td>${esc(cobTipoTxt(c))}${c.tipo==="loja"?' <span class="tag">automática</span>':""}<div class="meta">${esc(cobRefTxt(c))}</div></td>
+       <td class="r num"><b>${fmt(c.valor)}</b></td><td>${dBR(c.venc)}</td>
+       <td>${c.boleto?`<span class="pos">✓ registrado</span>${c.boleto.linha?` <button class="icon-btn" data-act="cob-copiar" data-v="${esc(c.boleto.linha)}" data-m="Linha digitável copiada">Copiar linha</button>`:""}${c.boleto.url?` <a class="icon-btn" href="${esc(c.boleto.url)}" target="_blank" rel="noopener">Abrir</a>`:""}`:(c.status==="emitida"?'<span class="note">—</span>':"")}${c.status==="emitida"?` <button class="icon-btn" data-act="cob-boleto" data-id="${c.id}">${c.boleto?"Editar":"Registrar boleto"}</button>`:""}</td>
+       <td><span class="pill ${cl}">${st}</span>${c.status==="paga"?`<div class="meta">em ${dBR(c.pagaEm)}</div>`:""}</td>
+       <td class="r" style="white-space:nowrap"><button class="icon-btn" data-act="cob-dados" data-id="${c.id}" title="Copia cliente, CNPJ, valor, vencimento e descrição para emitir o boleto">Copiar dados</button><button class="icon-btn" data-act="ass-pdf" data-id="${c.id}" data-v="${c.status==="paga"?"recibo":"cobranca"}">${c.status==="paga"?"Recibo":"PDF"}</button>${c.status==="emitida"?`<button class="btn sm" data-act="ass-pagar" data-id="${c.id}">Paga</button><button class="icon-btn" data-act="ass-cancelar" data-id="${c.id}">Cancelar</button>`:""}</td></tr>`; }).join("")
+       :`<tr><td colspan="8"><div class="empty">${f==="semboleto"?"Nenhuma cobrança em aberto sem boleto. ✓":"Nenhuma cobrança neste filtro."}</div></td></tr>`}
+     </tbody></table></div></div>`;
+}
+function cobDadosTxt(c){ return [`Cliente: ${c.franqueado||""}`,c.cnpj?`CNPJ: ${fmtDoc(c.cnpj)}`:"",`Valor: ${fmt(c.valor)}`,`Vencimento: ${dBR(c.venc)}`,`Descrição: Fluxxu — ${cobTipoTxt(c)} — ${cobRefTxt(c)} — cobrança nº ${c.numero}`].filter(Boolean).join("\n"); }
+function cobBoletoModal(c){
+  const b=c.boleto||{};
+  openModal(`<h2>Boleto da cobrança nº ${c.numero}</h2><p class="note" style="margin-top:0">${esc(c.franqueado||"")} · ${esc(cobTipoTxt(c))} · <b>${fmt(c.valor)}</b> · vence ${dBR(c.venc)}</p>
+    <div class="field"><label for="cbL">Linha digitável</label><input type="text" id="cbL" value="${esc(b.linha||"")}" placeholder="00000.00000 00000.000000 00000.000000 0 00000000000000" autocomplete="off"></div>
+    <div class="field"><label for="cbU">Link do boleto <small class="note">opcional</small></label><input type="text" inputmode="url" id="cbU" value="${esc(b.url||"")}" placeholder="https://"></div>
+    <p class="note">O cliente vê a linha e o link em <b>Minhas cobranças</b> e na conta em Contas a pagar. Deixe os dois em branco para tirar o boleto.</p>
+    <div class="err" id="cbErr" role="alert"></div>
+    <div class="foot"><div><button type="button" class="btn" id="cbCop">Copiar dados da cobrança</button></div><div><button type="button" class="btn" data-close>Cancelar</button><button type="button" class="btn pri" id="cbOk">Salvar</button></div></div>`,false,()=>{
+    $("#cbCop").addEventListener("click",()=>cobCopiarTxt(cobDadosTxt(c),"Dados da cobrança copiados"));
+    $("#cbOk").addEventListener("click",async e=>{ e.currentTarget.disabled=true; const {error}=await FB.sb.rpc("ass_boleto",{p_id:c.id,p_linha:$("#cbL").value,p_url:$("#cbU").value});
+      if(error){ $("#cbErr").textContent=msgErro(error); e.currentTarget.disabled=false; return; } closeModal(); atualizarTabelas("assinatura_cob"); toast("Boleto registrado — o cliente já vê em Minhas cobranças"); }); },"all");
+}
+async function cobExportar(){
+  const L=cobFiltradas(); if(!L.length){ toast("Nenhuma cobrança neste filtro."); return; }
+  try{ await loadLib(LIB_XLSX_ESTILO,()=>window.XLSX&&window.XLSX.utils); }catch(e){ toast("Não foi possível gerar a planilha agora."); return; }
+  const X=window.XLSX; const tnt=id=>(S.tenants||[]).find(t=>t.id===id)||{};
+  const rows=[["Nº","Cliente","CNPJ","E-mail","Tipo","Referência","Valor (R$)","Vencimento","Situação","Linha digitável","Link do boleto"]]
+    .concat(L.map(c=>{ const t=tnt(c.tid); return [c.numero,c.franqueado||tNome(t),c.cnpj?fmtDoc(c.cnpj):"",(t.matriz&&t.matriz.email)||t.email||"",cobTipoTxt(c),cobRefTxt(c),(+c.valor||0)/100,dBR(c.venc),cobSitu(c)[0],(c.boleto&&c.boleto.linha)||"",(c.boleto&&c.boleto.url)||""]; }));
+  const ws=X.utils.aoa_to_sheet(rows); ws["!cols"]=[6,34,20,28,26,26,12,12,12,52,40].map(w=>({wch:w}));
+  const wb=X.utils.book_new(); X.utils.book_append_sheet(wb,ws,"Cobranças"); X.writeFile(wb,`Cobrancas-Fluxxu-${HOJE}.xlsx`);
+}
+function vMinhasCobrancas(){
+  const L=(S.assT||[]).slice().sort((a,b)=>String(b.venc||"").localeCompare(String(a.venc||"")));
+  const ab=L.filter(c=>c.status==="emitida");
+  return header("Minhas cobranças","As cobranças da assinatura do Fluxxu: as mensalidades do seu plano e a cobrança de 30 dias de cada loja nova que você ativa. Cada uma também aparece em Contas a pagar.","")
+   + `<div class="stats-row" style="margin-bottom:14px"><div><small>Em aberto</small><b>${fmt(ab.reduce((a,c)=>a+(+c.valor||0),0))}</b></div><div><small>Vencidas</small><b class="${ab.some(c=>c.venc<HOJE)?"neg":""}">${ab.filter(c=>c.venc<HOJE).length}</b></div><div><small>Próximo vencimento</small><b>${ab.length?dBR(ab.map(c=>c.venc).sort()[0]):"—"}</b></div></div>`
+   + `<div class="panel"><div class="tbl-wrap"><table><thead><tr><th>Nº</th><th>Cobrança</th><th class="r">Valor</th><th>Vencimento</th><th>Situação</th><th>Boleto</th><th></th></tr></thead><tbody>
+     ${L.length?L.map(c=>{ const [st,cl]=cobSitu(c); return `<tr><td class="num">${c.numero||""}</td><td>${esc(cobTipoTxt(c))}<div class="meta">${esc(cobRefTxt(c))}${c.conta?` · ${esc(c.conta)}`:""}</div></td>
+       <td class="r num"><b>${fmt(c.valor)}</b></td><td>${dBR(c.venc)}</td><td><span class="pill ${cl}">${st}</span>${c.status==="paga"?`<div class="meta">em ${dBR(c.pagaEm)}</div>`:""}</td>
+       <td>${c.status==="emitida"?(c.boleto?`${c.boleto.linha?`<button class="btn sm" data-act="cob-copiar" data-v="${esc(c.boleto.linha)}" data-m="Linha digitável copiada">📋 Copiar linha digitável</button>`:""}${c.boleto.url?` <a class="btn sm pri" href="${esc(c.boleto.url)}" target="_blank" rel="noopener">Abrir boleto</a>`:""}`:'<span class="note">a equipe Fluxxu envia em breve</span>'):'<span class="note">—</span>'}</td>
+       <td class="r" style="white-space:nowrap"><button class="icon-btn" data-act="ass-baixar" data-id="${c.id}" data-v="${c.status==="paga"?"recibo":"cobranca"}">${c.status==="paga"?"Recibo":"PDF"}</button>${c.status==="emitida"?`<button class="icon-btn" data-act="ass-ver-conta" data-id="${c.id}">Ver em Contas a pagar</button>`:""}</td></tr>`; }).join("")
+       :'<tr><td colspan="7"><div class="empty">Nenhuma cobrança ainda.</div></td></tr>'}
+     </tbody></table></div></div>`;
+}
 /* ---------- Assinaturas (mensalidade dos clientes) ---------- */
 function assLinha(t){ const P=planoCliente(+t.nLojasAtivas||0,t); const cobs=(S.assRede||[]).filter(c=>c.tid===t.id&&c.status!=="cancelada");
   const ab=cobs.filter(c=>c.status==="emitida"); const venc=ab.map(c=>c.venc).sort()[0]; const atraso=venc&&venc<HOJE?Math.round((Date.parse(HOJE)-Date.parse(venc))/864e5):0;
   const bloq=t.ativo===false&&t.bloqueioMotivo==="inadimplencia"; const trial=(t.assinatura&&t.assinatura.trialAte)||""; const emTeste=trial>=HOJE;
-  const mes=ui.assMes||mkey(HOJE); const cob=cobCobre(cobs,mes); const anualAte=cob&&cob.competencia!==mes?addMonths(cob.competencia,(+cob.meses||12)-1):"";
+  const mes=ui.assMes||mkey(HOJE); const cob=cobCobre(cobs.filter(c=>c.tipo!=="loja"),mes); const anualAte=cob&&cob.competencia!==mes?addMonths(cob.competencia,(+cob.meses||12)-1):"";
   return {t,P,cobs,ab,aberto:ab.reduce((a,c)=>a+(+c.valor||0),0),atraso,bloq,trial,emTeste,anualAte,situ:bloq?"bloq":atraso?"atraso":emTeste?"teste":"emdia",venc}; }
 function vAssinaturas(){
   if(!S._assVer){ S._assVer=true; FB.sb.rpc("ass_verificar").then(({data,error})=>{ if(!error&&data>0) toast(`${data} cliente(s) bloqueado(s) por inadimplência`); atualizarTabelas("tenants"); }); }
   const mes=ui.assMes||mkey(HOJE); const L=(S.tenants||[]).filter(t=>!t.demo).map(assLinha); const f=ui.assF||"todos";
   const vis=L.filter(x=>f==="todos"||x.situ===f).sort((a,b)=>b.atraso-a.atraso||String(tNome(a.t)).localeCompare(tNome(b.t)));
   const mrr=L.filter(x=>!x.bloq).reduce((a,x)=>a+x.P.mensal,0), aberto=L.reduce((a,x)=>a+x.aberto,0);
-  const semMes=L.filter(x=>!x.bloq&&x.t.ativo!==false&&!x.anualAte&&!x.cobs.some(c=>c.competencia===mes)&&!(x.trial&&mes<x.trial.slice(0,7)));
+  const semMes=L.filter(x=>!x.bloq&&x.t.ativo!==false&&!x.anualAte&&!x.cobs.some(c=>c.competencia===mes&&c.tipo!=="loja")&&!(x.trial&&mes<x.trial.slice(0,7)));
   const SIT={emdia:["Em dia","st-pago"],teste:["Em teste","st-aberto"],atraso:["Em atraso","st-vence"],bloq:["Bloqueado","st-vencido"]};
   return header("Assinaturas","Planos: ONE (1 unidade, R$ 69,90 por unidade/mês), FIVE (até 5, R$ 59,90) e TEN (até 10, R$ 49,90). Trimestral cobra 3 meses; anual cobra 10 e cobre 12. Acima de 10 unidades: preço e limite combinados. Com 60 dias de atraso o acesso é bloqueado; pagou, libera.","")
    + `<div class="stats-row" style="margin-bottom:14px"><div><small>Receita mensal (clientes ativos)</small><b class="tipo-r">${fmt(mrr)}</b></div><div><small>Em aberto</small><b>${fmt(aberto)}</b></div>
@@ -2896,7 +2973,7 @@ function vAssinaturas(){
       <label class="note" style="display:flex;gap:8px;align-items:center">Mês <input type="month" id="assMes" value="${mes}" style="font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:6px"></label>
       ${semMes.length?`<button class="btn pri" data-act="ass-lote">Emitir cobranças de ${mlabel(mes)} (${semMes.length})</button>`:`<span class="note">Todas as cobranças de ${mlabel(mes)} já foram emitidas ou estão cobertas.</span>`}</div>`
    + `<div class="panel"><div class="tbl-wrap"><table><thead><tr><th>Cliente</th><th>Plano</th><th class="r">Unidades ativas</th><th class="r">Valor</th><th>Vence</th><th>${esc(mlabel(mes))}</th><th class="r">Em aberto</th><th>Situação</th><th></th></tr></thead><tbody>
-     ${vis.map(x=>{ const t=x.t, P=x.P, cm=x.cobs.find(c=>c.competencia===mes); const [st,cl]=SIT[x.situ];
+     ${vis.map(x=>{ const t=x.t, P=x.P, cm=x.cobs.find(c=>c.competencia===mes&&c.tipo!=="loja"); const [st,cl]=SIT[x.situ];
        return `<tr><td><b>${esc(tNome(t))}</b><div class="meta">${esc((TIPOS_NEG[t.tipoNegocio]||TIPOS_NEG.mercado).nome)}</div></td>
        <td>${P.nome}${P.especial?' <span class="tag">preço especial</span>':""}<div class="meta">${esc(precoPlano(P,+t.nLojasAtivas||0))}</div><div class="meta">limite: ${P.limLojas==null?"sem limite":P.limLojas+" "+voc().uns.toLowerCase()}${P.limExtra?" (liberado)":""}</div>${x.anualAte?`<div class="meta pos">coberto até ${mlabel(x.anualAte)}</div>`:""}${P.excede?`<div class="meta neg">passa de ${P.limLojas} ${voc().uns.toLowerCase()}</div>`:""}</td><td class="r num">${+t.nLojasAtivas||0}</td>
        <td class="r num"><b>${fmt(P.valor)}</b><div class="meta">${P.per}</div></td><td>dia ${P.dia}</td>
@@ -3472,7 +3549,7 @@ function render(){
   if(S.tid&&!S.tenant&&ui.view!=="rede"){ main.innerHTML=`<div class="empty" style="padding-top:20vh">Abrindo o cliente…</div>`; return; }
   if(ui.cc&&ui.cc!=="matriz"&&ui.cc!=="lojas"&&S.lojas.length&&!lojaBy(ui.cc)) ui.cc="";
   if(S.role==="op"&&(ui.view==="receber"||ui.view==="pagar")) ui.view="painel";
-  const V={painel:vPainel,receber:()=>vContas("receita"),pagar:()=>vContas("despesa"),fluxo:vFluxo,dre:vDre,lancamentos:vLancamentos,cmv:vCmv,margem:vMargem,fornecedores:vFornecedores,agenda:vAgenda,lojas:vLojas,assinaturas:vAssinaturas,crm:vCrm,desempenho:vDesempenho,conciliacao:vConciliacao,usuarios:vUsuarios,config:vConfig,rede:vRede,chamados:vChamados,diario:vHistorico,historico:vHistorico,chat:vChat,envios:vEnvios,enviosrede:vEnviosRede,taxas:vTaxas,painelrede:vPainelRede,chamadosrede:vChamadosRede,planorede:vPlanoRede,equiperede:vEquipeRede,diariorede:vDiarioRede,meucad:vMeuCadastro}[ui.view];
+  const V={painel:vPainel,receber:()=>vContas("receita"),pagar:()=>vContas("despesa"),fluxo:vFluxo,dre:vDre,lancamentos:vLancamentos,cmv:vCmv,margem:vMargem,fornecedores:vFornecedores,agenda:vAgenda,lojas:vLojas,assinaturas:vAssinaturas,cobrancasrede:vCobrancasRede,minhascob:vMinhasCobrancas,crm:vCrm,desempenho:vDesempenho,conciliacao:vConciliacao,usuarios:vUsuarios,config:vConfig,rede:vRede,chamados:vChamados,diario:vHistorico,historico:vHistorico,chat:vChat,envios:vEnvios,enviosrede:vEnviosRede,taxas:vTaxas,painelrede:vPainelRede,chamadosrede:vChamadosRede,planorede:vPlanoRede,equiperede:vEquipeRede,diariorede:vDiarioRede,meucad:vMeuCadastro}[ui.view];
   if(!V) ui.view="painel";
   main.innerHTML=(V||vPainel)()+RODAPE_LEGAL;
   if(ui.view==="lojas") bindMatriz();
@@ -5170,7 +5247,7 @@ function setConn(){
   const t=$("#connTxt"), dot=$("#connDot"); if(!t) return;
   dot.className="dot "+(S.me?"on":"");
   const th=S.me ? `<b>${esc(S.me.name)}</b><br>${esc(PAPEIS[S.claims.papel]||"")}` : ""; if(t.dataset.h!==th){ t.innerHTML=th; t.dataset.h=th; }
-  const mb=$("#meBox"); if(mb){ const h=S.me?`<button class="lnk" data-act="trocar-senha">Trocar senha</button><button class="lnk" data-act="sair">Sair</button><div id="versaoApp" class="versao-app">versão 115 · 22/12/2026</div>`:""; if(mb.dataset.h!==h){ mb.innerHTML=h; mb.dataset.h=h; } }
+  const mb=$("#meBox"); if(mb){ const h=S.me?`<button class="lnk" data-act="trocar-senha">Trocar senha</button><button class="lnk" data-act="sair">Sair</button><div id="versaoApp" class="versao-app">versão 116 · 29/12/2026</div>`:""; if(mb.dataset.h!==h){ mb.innerHTML=h; mb.dataset.h=h; } }
   const tb=$("#tenantBox");
   if(tb){ if(plat()){ const ts=[...S.tenants].sort((a,b)=>tNome(a).localeCompare(tNome(b)));
       const html=S.tid?`<span class="tb-l">Você está no cliente</span><select id="tenSel" aria-label="Trocar de cliente">${ts.map(t=>opt(t.id,tNome(t),S.tid)).join("")}</select><button class="btn sm tb-back" data-act="voltar-rede">← Voltar à área master</button>`:`<span class="tb-l">Área master</span><span class="tb-sub">${esc(PAPEIS[S.claims.papel])}</span>`;
@@ -6287,7 +6364,7 @@ document.addEventListener("click",async e=>{
   if(act==="ass-config"&&masterRede()){ const t=(S.tenants||[]).find(x=>x.id===id); if(t) assConfigModal(t); return; }
   if(act==="ass-emitir"&&masterRede()){ const mes=ui.assMes||mkey(HOJE); a.disabled=true; FB.sb.rpc("ass_emitir",{p_tid:id,p_comp:mes}).then(async({data,error})=>{ a.disabled=false; if(error){ toast(msgErro(error)); return; }
       atualizarTabelas("assinatura_cob"); toast("Mensalidade emitida — o cliente já foi avisado no sistema dele"); const {data:row}=await FB.sb.from("assinatura_cob").select("id,tid,data").eq("id",data).single(); if(row) docCobranca({...row.data,id:row.id,tid:row.tid,assin:true},"cobranca"); }); return; }
-  if(act==="ass-lote"&&masterRede()){ const mes=ui.assMes||mkey(HOJE); const ls=(S.tenants||[]).map(assLinha).filter(x=>!x.bloq&&x.t.ativo!==false&&!x.anualAte&&!x.cobs.some(c=>c.competencia===mes)&&!(x.trial&&mes<x.trial.slice(0,7)));
+  if(act==="ass-lote"&&masterRede()){ const mes=ui.assMes||mkey(HOJE); const ls=(S.tenants||[]).map(assLinha).filter(x=>!x.bloq&&x.t.ativo!==false&&!x.anualAte&&!x.cobs.some(c=>c.competencia===mes&&c.tipo!=="loja")&&!(x.trial&&mes<x.trial.slice(0,7)));
     confirmBtn(a,`Confirmar: emitir ${ls.length} mensalidade(s)`,async()=>{ let n=0, er=0; for(const x of ls){ const {error}=await FB.sb.rpc("ass_emitir",{p_tid:x.t.id,p_comp:mes}); if(error) er++; else n++; }
       atualizarTabelas("assinatura_cob"); toast(`${n} mensalidade(s) emitida(s)${er?` · ${er} com erro`:""}`); }); return; }
   if(act==="ass-pagar"&&masterRede()){ const c=(S.assRede||[]).find(x=>x.id===id); if(c) assPagarModal(c); return; }
@@ -6300,8 +6377,14 @@ document.addEventListener("click",async e=>{
   if(act==="crm-abrir"&&masterRede()){ crmModal((S.crm||[]).find(l=>l.id===id)); return; }
   if(act==="crm-novo"&&masterRede()){ crmModal(null); return; }
   if(act==="ass-cancelar"&&masterRede()){ confirmBtn(a,"Confirmar cancelamento",()=>FB.sb.rpc("ass_cancelar",{p_id:id}).then(({error})=>{ if(error){ toast(msgErro(error)); return; } atualizarTabelas("assinatura_cob"); toast("Mensalidade cancelada"); })); return; }
+  if(act==="cob-f"){ ui.cobF=a.dataset.v; render(); return; }
+  if(act==="cob-t"){ ui.cobT=a.dataset.v; render(); return; }
+  if(act==="cob-copiar"){ cobCopiarTxt(a.dataset.v,a.dataset.m||"Copiado"); return; }
+  if(act==="cob-dados"){ const c=(S.assRede||[]).find(x=>x.id===id); if(c) cobCopiarTxt(cobDadosTxt(c),"Dados da cobrança copiados"); return; }
+  if(act==="cob-boleto"&&masterRede()){ const c=(S.assRede||[]).find(x=>x.id===id); if(c) cobBoletoModal(c); return; }
+  if(act==="cob-exportar"&&masterRede()){ cobExportar(); return; }
   if(act==="ass-pdf"){ const c=(S.assRede||[]).find(x=>x.id===id); if(c) docCobranca({...c,assin:true},a.dataset.v); return; }
-  if(act==="ass-baixar"){ const c=(S.assT||[]).find(x=>x.id===id); if(c) docCobranca({...c,assin:true},"cobranca"); return; }
+  if(act==="ass-baixar"){ const c=(S.assT||[]).find(x=>x.id===id); if(c) docCobranca({...c,assin:true},a.dataset.v==="recibo"?"recibo":"cobranca"); return; }
   if(act==="ass-ver-conta"){ const c=(S.assT||[]).find(x=>x.id===id); ui.view="pagar"; ui.c=ui.c||{}; if(c&&c.venc) ui.c.mes=c.venc.slice(0,7); ui.c.status="abertos"; ui.c.q=""; render(); return; }
   if(act==="ofx-importar"&&isAdm()){ const f=$("#ofxFile"); if(f){ f.value=""; f.click(); } return; }
   if(act==="ext-conta"){ ui.conta=a.dataset.v; render(); return; }
@@ -6410,6 +6493,7 @@ document.addEventListener("click",async e=>{
 let qT;
 document.addEventListener("input",e=>{
   const t=e.target; if($("#modalRoot").contains(t)) return;
+  if(t.id==="cobQ"){ ui.cobQ=t.value; const pos=t.selectionStart; render(); const i=$("#cobQ"); if(i){ i.focus(); try{ i.setSelectionRange(pos,pos); }catch(_){} } return; }
   if(t.closest&&t.closest("#viabF")){ viabCalc(); return; }
   if(t.closest&&t.closest("#mgF")){ mgCalc(); return; }
   if(t.id==="fcQ"){ clearTimeout(qT); qT=setTimeout(()=>{ ui.c.q=t.value; render(); },220); }
@@ -6433,6 +6517,7 @@ document.addEventListener("change",e=>{
   if(t.id==="rotaPart"){ rotaCfg().partida=t.value; return; }
   if(t.id==="rotaVolta"){ rotaCfg().volta=t.checked; return; }
   if(t.id==="assMes"){ ui.assMes=t.value||mkey(HOJE); render(); return; }
+  if(t.id==="cobMes"){ ui.cobMes=t.value||""; render(); return; }
   if(t.id==="ofxFile"&&t.files&&t.files[0]){ importarOFX(t.files[0]); return; }
   if(t.id==="vendFile"&&t.files&&t.files.length){ importarVendasArquivos([...t.files]); return; }
   if(t.id==="recFile"&&t.files&&t.files[0]){ importarRecArquivo(t.files[0]); return; }
